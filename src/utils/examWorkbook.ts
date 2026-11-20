@@ -1,6 +1,11 @@
 import * as XLSX from 'xlsx';
 import type { CargoType } from '../types/logistics';
 import type { LiveRoomCase, LiveRoomSnapshot } from '../types/liveRoom';
+import type { Ra2SubmissionRecord } from './firebase';
+import {
+  recomputeParticipantFromRounds,
+  sortLiveParticipants,
+} from './liveRoomHelpers';
 import {
   RA2_INCOTERMS,
   haversineKm,
@@ -573,41 +578,99 @@ export function buildLiveRoomCasesFromDrafts(
 }
 
 export function exportLiveRoomGradesToExcel(room: LiveRoomSnapshot): void {
-  const totalCases = room.cases?.length || 1;
-  const summaryRows = room.participants.map((p, idx) => ({
-    Puesto: idx + 1,
-    Alumno: p.name,
-    Completados: `${p.completedCount ?? (p.submitted ? 1 : 0)} / ${totalCases}`,
-    Puntos_Acumulados: Math.round((p.totalScorePoints ?? p.scoreOutOf10 ?? 0) * 10) / 10,
-    Nota_Media_10: p.scoreOutOf10 !== null ? Number(p.scoreOutOf10.toFixed(2)) : 0,
-    Ultimo_Coste_EUR: p.totalCostEur ?? '',
-    Ultimo_Plazo_Dias: p.totalDays ?? '',
-    Estado: p.submitted ? 'Examen terminado' : p.completedCount > 0 ? 'En curso' : 'Sin entregas',
-    Ultima_Entrega: p.submittedAt ? new Date(p.submittedAt).toLocaleString('es-ES') : '',
-  }));
+  const totalCases = Math.max(1, room.cases?.length || 1);
+  const maxPossiblePoints = totalCases * 10;
+  const normalizedParticipants = sortLiveParticipants(
+    (room.participants || []).map((p) => recomputeParticipantFromRounds(p, totalCases))
+  );
+
+  const summaryRows = normalizedParticipants.map((p, idx) => {
+    const completed = p.completedCount ?? (p.submitted ? 1 : 0);
+    const rounds = p.roundResults || [];
+    const totalPts =
+      rounds.length > 0
+        ? Math.round(rounds.reduce((s, r) => s + (Number(r.scoreOutOf10) || 0), 0) * 10) / 10
+        : Math.round((p.totalScorePoints ?? (p.submitted ? p.scoreOutOf10 ?? 0 : 0)) * 10) / 10;
+    const avgOutOf10 =
+      completed > 0 ? Math.round((totalPts / completed) * 100) / 100 : (p.scoreOutOf10 ?? 0);
+
+    const baseRow: Record<string, unknown> = {
+      Puesto: completed > 0 ? idx + 1 : '-',
+      Alumno: p.name,
+      Completados: `${completed} / ${totalCases}`,
+      Puntos_Acumulados: totalPts,
+      Puntos_Maximos: maxPossiblePoints,
+      Nota_Media_10: Number((avgOutOf10 ?? 0).toFixed(2)),
+    };
+
+    for (let cIdx = 0; cIdx < totalCases; cIdx++) {
+      const round = rounds.find((r) => r.caseIndex === cIdx);
+      baseRow[`Supuesto_${cIdx + 1}`] = round ? Number(round.scoreOutOf10.toFixed(1)) : '-';
+    }
+
+    baseRow.Ultimo_Incoterm = p.incoterm || '';
+    baseRow.Ultimo_Coste_EUR = p.totalCostEur ?? '';
+    baseRow.Ultimo_Plazo_Dias = p.totalDays ?? '';
+    baseRow.Estado = p.submitted
+      ? 'Examen terminado'
+      : completed > 0
+        ? 'En curso'
+        : 'Sin entregas';
+    baseRow.Ultima_Entrega = p.submittedAt
+      ? new Date(p.submittedAt).toLocaleString('es-ES')
+      : '';
+
+    return baseRow;
+  });
 
   const detailRows: Array<Record<string, unknown>> = [];
-  room.participants.forEach((p) => {
+  normalizedParticipants.forEach((p, rankIdx) => {
     const results = p.roundResults || [];
-    results.forEach((r) => {
-      detailRows.push({
-        Alumno: p.name,
-        Supuesto_Num: r.caseIndex + 1,
-        Supuesto_Titulo: r.missionTitle,
-        Nota_10: Number(r.scoreOutOf10.toFixed(2)),
-        Incoterm: r.incoterm,
-        Unidad_Carga: r.loadUnit,
-        Coste_EUR: r.totalCostEur,
-        Presupuesto_OK: r.budgetOk ? 'Sí' : 'No',
-        Plazo_Dias: r.totalDays,
-        Plazo_OK: r.deadlineOk ? 'Sí' : 'No',
-        Distancia_KM: r.totalDistanceKm,
-        Tramos: r.legsCount,
-        Itinerario: r.legsSummary,
-        Justificacion: r.justificationText,
-        Fecha: new Date(r.submittedAt).toLocaleString('es-ES'),
+    if (results.length > 0) {
+      let runningSum = 0;
+      results.forEach((r) => {
+        runningSum = Math.round((runningSum + (Number(r.scoreOutOf10) || 0)) * 10) / 10;
+        detailRows.push({
+          Puesto_Final: rankIdx + 1,
+          Alumno: p.name,
+          Supuesto_Num: r.caseIndex + 1,
+          Supuesto_Titulo: r.missionTitle,
+          Puntos_Supuesto: Number(r.scoreOutOf10.toFixed(2)),
+          Puntos_Acumulados_Hasta_Aqui: runningSum,
+          Incoterm: r.incoterm,
+          Unidad_Carga: r.loadUnit,
+          Coste_EUR: r.totalCostEur,
+          Presupuesto_OK: r.budgetOk ? 'Sí' : 'No',
+          Plazo_Dias: r.totalDays,
+          Plazo_OK: r.deadlineOk ? 'Sí' : 'No',
+          Distancia_KM: r.totalDistanceKm,
+          Tramos: r.legsCount,
+          Itinerario: r.legsSummary,
+          Justificacion: r.justificationText,
+          Fecha: new Date(r.submittedAt).toLocaleString('es-ES'),
+        });
       });
-    });
+    } else if (p.submitted && p.scoreOutOf10 !== null) {
+      detailRows.push({
+        Puesto_Final: rankIdx + 1,
+        Alumno: p.name,
+        Supuesto_Num: 1,
+        Supuesto_Titulo: room.mission?.title || room.examTitle,
+        Puntos_Supuesto: Number(p.scoreOutOf10.toFixed(2)),
+        Puntos_Acumulados_Hasta_Aqui: Number((p.totalScorePoints || p.scoreOutOf10).toFixed(2)),
+        Incoterm: p.incoterm || '',
+        Unidad_Carga: p.loadUnit || '',
+        Coste_EUR: p.totalCostEur ?? '',
+        Presupuesto_OK: p.budgetOk ? 'Sí' : 'No',
+        Plazo_Dias: p.totalDays ?? '',
+        Plazo_OK: p.deadlineOk ? 'Sí' : 'No',
+        Distancia_KM: p.totalDistanceKm ?? '',
+        Tramos: p.legsCount ?? 0,
+        Itinerario: p.legsSummary || '',
+        Justificacion: p.justificationText || '',
+        Fecha: p.submittedAt ? new Date(p.submittedAt).toLocaleString('es-ES') : '',
+      });
+    }
   });
 
   const wb = XLSX.utils.book_new();
@@ -621,3 +684,74 @@ export function exportLiveRoomGradesToExcel(room: LiveRoomSnapshot): void {
     .slice(0, 28);
   XLSX.writeFile(wb, `Notas_${safeTitle}_${room.code}.xlsx`);
 }
+
+export function exportPracticeSubmissionsToExcel(submissions: Ra2SubmissionRecord[]): void {
+  const byStudent = new Map<
+    string,
+    {
+      studentName: string;
+      studentEmail: string;
+      count: number;
+      totalPoints: number;
+      lastDate: string;
+      lastIncoterm: string;
+    }
+  >();
+
+  for (const s of submissions) {
+    const key = (s.userId || s.studentEmail || s.studentName || 'anon').toLowerCase();
+    const prev = byStudent.get(key);
+    const pts = Number(s.scoreOutOf10) || 0;
+    if (!prev) {
+      byStudent.set(key, {
+        studentName: s.studentName || 'Alumno',
+        studentEmail: s.studentEmail || '',
+        count: 1,
+        totalPoints: pts,
+        lastDate: s.createdAt || '',
+        lastIncoterm: s.incoterm || '',
+      });
+    } else {
+      prev.count += 1;
+      prev.totalPoints += pts;
+      if ((s.createdAt || '') > prev.lastDate) {
+        prev.lastDate = s.createdAt || '';
+        prev.lastIncoterm = s.incoterm || '';
+      }
+    }
+  }
+
+  const rankingRows = Array.from(byStudent.values())
+    .sort((a, b) => b.totalPoints - a.totalPoints || b.count - a.count)
+    .map((item, idx) => ({
+      Puesto: idx + 1,
+      Alumno: item.studentName,
+      Email: item.studentEmail,
+      Practicas_Completadas: item.count,
+      Puntos_Acumulados: Math.round(item.totalPoints * 10) / 10,
+      Nota_Media_10: Math.round((item.totalPoints / Math.max(1, item.count)) * 100) / 100,
+      Ultimo_Incoterm: item.lastIncoterm,
+      Ultima_Practica: item.lastDate ? new Date(item.lastDate).toLocaleString('es-ES') : '',
+    }));
+
+  const detailRows = submissions.map((s) => ({
+    Alumno: s.studentName,
+    Email: s.studentEmail,
+    Caso: s.missionTitle,
+    Incoterm: s.incoterm,
+    Puntos_10: Number((s.scoreOutOf10 || 0).toFixed(2)),
+    Coste_EUR: s.estimatedCostEur,
+    Horas: s.totalDurationHours,
+    Distancia_KM: s.totalDistanceKm,
+    CO2_KG: s.co2Kg,
+    Itinerario: s.legsSummary,
+    Justificacion: s.justificationText,
+    Fecha: s.createdAt ? new Date(s.createdAt).toLocaleString('es-ES') : '',
+  }));
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rankingRows), 'Ranking_Acumulado');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailRows), 'Detalle_Practicas');
+  XLSX.writeFile(wb, `Practicas_Acumuladas_RouteGen_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+

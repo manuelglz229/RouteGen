@@ -131,25 +131,31 @@ function haversineStraightKm(a: { lat: number; lng: number }, b: { lat: number; 
   return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
 }
 
-export function evaluateSimulatorIncotermEligibility(params: {
-  origin?: PlacePoint | null;
-  destination?: PlacePoint | null;
-  loadType?: ShipmentLoadType;
-  focusMode?: TransportMode | 'all';
-  route?: RouteAlternative | null;
-  routes?: RouteAlternative[];
-  selectedIncoterm?: Ra2IncotermCode | null;
-}): SimulatorIncotermEligibilitySummary {
-  const {
-    origin,
-    destination,
-    loadType = 'auto',
-    focusMode = 'all',
-    route,
-    routes,
-    selectedIncoterm,
-  } = params;
+const MAINLAND_EUROPE_CODES = new Set([
+  'AT', 'BE', 'BG', 'HR', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR',
+  'HU', 'IT', 'LV', 'LT', 'LU', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI',
+  'ES', 'SE', 'CH', 'NO',
+]);
 
+export interface CorridorGeographySummary {
+  origCountry: string | null;
+  destCountry: string | null;
+  hasBothEndpoints: boolean;
+  directKm: number;
+  origExclave: boolean;
+  destExclave: boolean;
+  isInternational: boolean;
+  sameDomesticNoCustoms: boolean;
+  isIntraEuCustomsUnion: boolean;
+  crossesCustomsBorder: boolean;
+  likelyNeedsSeaOrAir: boolean;
+}
+
+export function analyzeCorridorGeography(
+  origin?: PlacePoint | null,
+  destination?: PlacePoint | null,
+  loadType: ShipmentLoadType = 'auto'
+): CorridorGeographySummary {
   const origCountry = inferCountryToken(origin);
   const destCountry = inferCountryToken(destination);
   const hasBothEndpoints = Boolean(origin && destination);
@@ -184,14 +190,75 @@ export function evaluateSimulatorIncotermEligibility(params: {
       !destExclave
   );
 
-  const isDomesticKnown = sameDomesticNoCustoms;
-
-  // Outside same country OR crossing outside EU-27 Customs Union (or fiscal exclaves like Canarias/Ceuta/Melilla) => customs export DUA applies
   const crossesCustomsBorder = hasBothEndpoints
     ? origCountry && destCountry
       ? !sameDomesticNoCustoms && !isIntraEuCustomsUnion
       : directKm > 1400
     : loadType === 'FCL' || loadType === 'LCL' || loadType === 'AIR_EXPRESS';
+
+  const bothMainlandEurope = Boolean(
+    hasBothEndpoints &&
+      origCountry &&
+      destCountry &&
+      MAINLAND_EUROPE_CODES.has(origCountry) &&
+      MAINLAND_EUROPE_CODES.has(destCountry) &&
+      !origExclave &&
+      !destExclave
+  );
+
+  const likelyNeedsSeaOrAir = hasBothEndpoints
+    ? origExclave !== destExclave ||
+      !bothMainlandEurope ||
+      directKm > 2350
+    : loadType === 'FCL' || loadType === 'LCL' || loadType === 'AIR_EXPRESS';
+
+  return {
+    origCountry,
+    destCountry,
+    hasBothEndpoints,
+    directKm,
+    origExclave,
+    destExclave,
+    isInternational,
+    sameDomesticNoCustoms,
+    isIntraEuCustomsUnion,
+    crossesCustomsBorder,
+    likelyNeedsSeaOrAir,
+  };
+}
+
+export function evaluateSimulatorIncotermEligibility(params: {
+  origin?: PlacePoint | null;
+  destination?: PlacePoint | null;
+  loadType?: ShipmentLoadType;
+  focusMode?: TransportMode | 'all';
+  route?: RouteAlternative | null;
+  routes?: RouteAlternative[];
+  selectedIncoterm?: Ra2IncotermCode | null;
+}): SimulatorIncotermEligibilitySummary {
+  const {
+    origin,
+    destination,
+    loadType = 'auto',
+    focusMode = 'all',
+    route,
+    routes,
+    selectedIncoterm,
+  } = params;
+
+  const geo = analyzeCorridorGeography(origin, destination, loadType);
+  const {
+    origCountry,
+    destCountry,
+    origExclave,
+    destExclave,
+    isInternational,
+    sameDomesticNoCustoms,
+    isIntraEuCustomsUnion,
+    crossesCustomsBorder,
+  } = geo;
+
+  const isDomesticKnown = sameDomesticNoCustoms;
 
   const feasibleRoutes = (routes || []).filter((r) => r.feasible);
   const hasComputedRoutes = feasibleRoutes.length > 0;

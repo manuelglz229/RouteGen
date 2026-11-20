@@ -17,12 +17,14 @@ import {
   setDoc,
   collection,
   getDocs,
-  addDoc,
   deleteDoc,
+  onSnapshot,
   query,
   where,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import type { LiveParticipant, LiveRoomSnapshot } from '../types/liveRoom';
+import { recomputeParticipantFromRounds, sortLiveParticipants } from './liveRoomHelpers';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -472,5 +474,321 @@ export async function deleteExamBank(id: string): Promise<void> {
     }
   }
 }
+
+// ============================================================================
+// LIVE CLASSROOM ROOMS & REAL-TIME SUBMISSIONS (FIRESTORE SYNC)
+// ============================================================================
+export interface LiveRoomFirestoreRecord
+  extends Omit<LiveRoomSnapshot, 'startedAt' | 'finishedAt'> {
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  ownerUid: string;
+  casesCount: number;
+  updatedAt: string;
+}
+
+const LOCAL_LIVE_ROOMS_KEY = 'routgen_teacher_live_rooms_v1';
+
+export function getLocalSavedLiveRooms(): LiveRoomFirestoreRecord[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_LIVE_ROOMS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function upsertLocalSavedLiveRoom(record: LiveRoomFirestoreRecord) {
+  try {
+    const existing = getLocalSavedLiveRooms().filter((r) => r.code !== record.code);
+    localStorage.setItem(LOCAL_LIVE_ROOMS_KEY, JSON.stringify([record, ...existing].slice(0, 30)));
+  } catch {}
+}
+
+function stripUndefinedDeep<T>(val: T): T {
+  if (Array.isArray(val)) {
+    return val.map((v) => stripUndefinedDeep(v)) as unknown as T;
+  }
+  if (val !== null && typeof val === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefinedDeep(v);
+      }
+    }
+    return out as T;
+  }
+  return val;
+}
+
+export async function saveLiveRoomSnapshotToFirestore(
+  room: LiveRoomSnapshot
+): Promise<void> {
+  const cleanCode = (room.code || '').trim().toUpperCase();
+  if (!/^[a-zA-Z0-9_\-]{4,16}$/.test(cleanCode)) return;
+
+  const ownerUid = auth.currentUser?.uid || 'local_admin';
+  const totalCases = Math.max(1, Math.min(50, room.cases?.length || 1));
+  const sanitizedParticipants = sortLiveParticipants(
+    (room.participants || [])
+      .slice(0, 200)
+      .map((p) => recomputeParticipantFromRounds(p, totalCases))
+  );
+
+  const record: LiveRoomFirestoreRecord = stripUndefinedDeep({
+    code: cleanCode,
+    ownerUid,
+    hostName: (room.hostName || 'Profesor').trim().slice(0, 80) || 'Profesor',
+    examTitle: (room.examTitle || room.mission?.title || `Sala ${cleanCode}`).trim().slice(0, 160),
+    examPacing: room.examPacing === 'teacher_paced' ? 'teacher_paced' : 'student_paced',
+    currentCaseIndex: Math.max(0, Math.min(totalCases - 1, Number(room.currentCaseIndex) || 0)),
+    status: room.status,
+    casesCount: totalCases,
+    cases: (room.cases || []).slice(0, 50),
+    participants: sanitizedParticipants,
+    mission: room.mission,
+    originHub: room.originHub,
+    destinationHub: room.destinationHub,
+    createdAt: (room.createdAt || new Date().toISOString()).slice(0, 40),
+    ...(room.startedAt ? { startedAt: String(room.startedAt).slice(0, 40) } : {}),
+    ...(room.finishedAt ? { finishedAt: String(room.finishedAt).slice(0, 40) } : {}),
+    updatedAt: new Date().toISOString(),
+  });
+
+  upsertLocalSavedLiveRoom(record);
+
+  if (!auth.currentUser) return;
+  const path = `liveRooms/${cleanCode}`;
+  try {
+    await setDoc(doc(db, 'liveRooms', cleanCode), record, { merge: true });
+  } catch (error) {
+    console.warn('No se pudo sincronizar la sala en vivo en Firestore:', error);
+  }
+}
+
+export async function fetchLiveRoomFromFirestore(
+  code: string
+): Promise<LiveRoomSnapshot | null> {
+  const cleanCode = (code || '').trim().toUpperCase();
+  if (!/^[a-zA-Z0-9_\-]{4,16}$/.test(cleanCode) || !auth.currentUser) {
+    return null;
+  }
+  const path = `liveRooms/${cleanCode}`;
+  try {
+    const snap = await getDoc(doc(db, 'liveRooms', cleanCode));
+    if (!snap.exists()) return null;
+    const data = snap.data() as LiveRoomFirestoreRecord;
+    return {
+      code: data.code,
+      hostName: data.hostName,
+      examTitle: data.examTitle,
+      examPacing: data.examPacing,
+      currentCaseIndex: data.currentCaseIndex ?? 0,
+      status: data.status,
+      createdAt: data.createdAt,
+      startedAt: data.startedAt ?? null,
+      finishedAt: data.finishedAt ?? null,
+      mission: data.mission,
+      originHub: data.originHub,
+      destinationHub: data.destinationHub,
+      cases: data.cases || [],
+      participants: Array.isArray(data.participants) ? data.participants : [],
+    };
+  } catch (error) {
+    console.warn(`Error leyendo ${path} en Firestore:`, error);
+    return null;
+  }
+}
+
+export async function fetchTeacherLiveRooms(): Promise<LiveRoomFirestoreRecord[]> {
+  const local = getLocalSavedLiveRooms();
+  if (!auth.currentUser) return local;
+  const path = 'liveRooms';
+  try {
+    const q = query(collection(db, path), where('ownerUid', '==', auth.currentUser.uid));
+    const snap = await getDocs(q);
+    const byCode = new Map<string, LiveRoomFirestoreRecord>();
+    local.forEach((r) => byCode.set(r.code, r));
+    snap.forEach((d) => {
+      const data = d.data() as LiveRoomFirestoreRecord;
+      byCode.set(data.code, data);
+    });
+    const list = Array.from(byCode.values()).sort((a, b) =>
+      (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt)
+    );
+    return list;
+  } catch (error) {
+    console.warn('Error listando salas guardadas en Firestore (usando caché local):', error);
+    return local;
+  }
+}
+
+export async function deleteTeacherLiveRoomFromFirestore(code: string): Promise<void> {
+  const cleanCode = (code || '').trim().toUpperCase();
+  try {
+    const remaining = getLocalSavedLiveRooms().filter((r) => r.code !== cleanCode);
+    localStorage.setItem(LOCAL_LIVE_ROOMS_KEY, JSON.stringify(remaining));
+  } catch {}
+  if (!auth.currentUser || !/^[a-zA-Z0-9_\-]{4,16}$/.test(cleanCode)) return;
+  try {
+    await deleteDoc(doc(db, 'liveRooms', cleanCode));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `liveRooms/${cleanCode}`);
+  }
+}
+
+export async function saveStudentLiveSubmissionToFirestore(
+  roomCode: string,
+  participant: LiveParticipant
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const cleanCode = (roomCode || '').trim().toUpperCase();
+  const cleanPid = (participant.participantId || '').trim();
+  if (!/^[a-zA-Z0-9_\-]{4,16}$/.test(cleanCode) || !/^[a-zA-Z0-9_\-]{1,128}$/.test(cleanPid)) {
+    return;
+  }
+
+  const normalized = recomputeParticipantFromRounds(
+    participant,
+    Math.max(1, participant.roundResults?.length || 1)
+  );
+  const payload = stripUndefinedDeep({
+    participantId: cleanPid,
+    userId: auth.currentUser.uid,
+    name: (normalized.name || 'Alumno').trim().slice(0, 80) || 'Alumno',
+    connected: Boolean(normalized.connected),
+    step: Math.max(0, Math.min(4, Number(normalized.step) || 0)),
+    currentCaseIndex: Math.max(0, Math.min(49, Number(normalized.currentCaseIndex) || 0)),
+    completedCount: Math.max(0, Math.min(50, Number(normalized.completedCount) || 0)),
+    totalScorePoints: Math.max(0, Math.min(500, Number(normalized.totalScorePoints) || 0)),
+    legsCount: Math.max(0, Number(normalized.legsCount) || 0),
+    submitted: Boolean(normalized.submitted),
+    joinedAt: (normalized.joinedAt || new Date().toISOString()).slice(0, 40),
+    ...(normalized.submittedAt ? { submittedAt: String(normalized.submittedAt).slice(0, 40) } : {}),
+    ...(normalized.scoreOutOf10 !== null && normalized.scoreOutOf10 !== undefined
+      ? { scoreOutOf10: Number(normalized.scoreOutOf10) }
+      : {}),
+    ...(normalized.totalCostEur !== null && normalized.totalCostEur !== undefined
+      ? { totalCostEur: Number(normalized.totalCostEur) }
+      : {}),
+    ...(normalized.totalDays !== null && normalized.totalDays !== undefined
+      ? { totalDays: Number(normalized.totalDays) }
+      : {}),
+    ...(normalized.totalDistanceKm !== null && normalized.totalDistanceKm !== undefined
+      ? { totalDistanceKm: Number(normalized.totalDistanceKm) }
+      : {}),
+    ...(normalized.incoterm ? { incoterm: String(normalized.incoterm).slice(0, 20) } : {}),
+    ...(normalized.loadUnit ? { loadUnit: String(normalized.loadUnit).slice(0, 40) } : {}),
+    ...(normalized.legsSummary ? { legsSummary: String(normalized.legsSummary).slice(0, 500) } : {}),
+    ...(normalized.justificationText
+      ? { justificationText: String(normalized.justificationText).slice(0, 2000) }
+      : {}),
+    ...(normalized.budgetOk !== null && normalized.budgetOk !== undefined
+      ? { budgetOk: Boolean(normalized.budgetOk) }
+      : {}),
+    ...(normalized.deadlineOk !== null && normalized.deadlineOk !== undefined
+      ? { deadlineOk: Boolean(normalized.deadlineOk) }
+      : {}),
+    roundResults: (normalized.roundResults || []).slice(0, 50),
+    updatedAt: new Date().toISOString(),
+  });
+
+  const path = `liveRooms/${cleanCode}/submissions/${cleanPid}`;
+  try {
+    await setDoc(doc(db, 'liveRooms', cleanCode, 'submissions', cleanPid), payload, {
+      merge: true,
+    });
+  } catch (error) {
+    console.warn(`No se pudo guardar entrega en Firestore (${path}):`, error);
+  }
+}
+
+export function subscribeToLiveRoomSubmissions(
+  roomCode: string,
+  onUpdate: (submissions: LiveParticipant[]) => void
+): () => void {
+  const cleanCode = (roomCode || '').trim().toUpperCase();
+  if (!auth.currentUser || !/^[a-zA-Z0-9_\-]{4,16}$/.test(cleanCode)) {
+    return () => {};
+  }
+  const colRef = collection(db, 'liveRooms', cleanCode, 'submissions');
+  return onSnapshot(
+    colRef,
+    (snap) => {
+      const list: LiveParticipant[] = [];
+      snap.forEach((d) => {
+        const data = d.data() as Partial<LiveParticipant>;
+        if (!data.participantId) return;
+        list.push({
+          participantId: data.participantId,
+          name: data.name || 'Alumno',
+          connected: Boolean(data.connected),
+          step: (data.step ?? 1) as LiveParticipant['step'],
+          currentCaseIndex: data.currentCaseIndex ?? 0,
+          completedCount: data.completedCount ?? 0,
+          totalScorePoints: data.totalScorePoints ?? 0,
+          legsCount: data.legsCount ?? 0,
+          submitted: Boolean(data.submitted),
+          joinedAt: data.joinedAt || new Date().toISOString(),
+          submittedAt: data.submittedAt ?? null,
+          scoreOutOf10: data.scoreOutOf10 ?? null,
+          totalCostEur: data.totalCostEur ?? null,
+          totalDays: data.totalDays ?? null,
+          totalDistanceKm: data.totalDistanceKm ?? null,
+          incoterm: data.incoterm ?? null,
+          loadUnit: data.loadUnit ?? null,
+          legsSummary: data.legsSummary ?? null,
+          justificationText: data.justificationText ?? null,
+          budgetOk: data.budgetOk ?? null,
+          deadlineOk: data.deadlineOk ?? null,
+          roundResults: Array.isArray(data.roundResults) ? data.roundResults : [],
+        });
+      });
+      onUpdate(list);
+    },
+    (error) => {
+      console.warn(`Listener liveRooms/${cleanCode}/submissions en espera:`, error);
+    }
+  );
+}
+
+export function subscribeToLiveRoomDoc(
+  roomCode: string,
+  onUpdate: (room: LiveRoomSnapshot) => void
+): () => void {
+  const cleanCode = (roomCode || '').trim().toUpperCase();
+  if (!auth.currentUser || !/^[a-zA-Z0-9_\-]{4,16}$/.test(cleanCode)) {
+    return () => {};
+  }
+  return onSnapshot(
+    doc(db, 'liveRooms', cleanCode),
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() as LiveRoomFirestoreRecord;
+      onUpdate({
+        code: data.code,
+        hostName: data.hostName,
+        examTitle: data.examTitle,
+        examPacing: data.examPacing,
+        currentCaseIndex: data.currentCaseIndex ?? 0,
+        status: data.status,
+        createdAt: data.createdAt,
+        startedAt: data.startedAt ?? null,
+        finishedAt: data.finishedAt ?? null,
+        mission: data.mission,
+        originHub: data.originHub,
+        destinationHub: data.destinationHub,
+        cases: data.cases || [],
+        participants: Array.isArray(data.participants) ? data.participants : [],
+      });
+    },
+    (error) => {
+      console.warn(`Listener liveRooms/${cleanCode} en espera:`, error);
+    }
+  );
+}
+
 
 

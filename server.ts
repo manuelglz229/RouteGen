@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import type { Request, Response } from 'express';
 import http from 'node:http';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -14,6 +15,10 @@ import type {
   LiveRoomServerMessage,
   LiveRoomSnapshot,
 } from './src/types/liveRoom.ts';
+import {
+  recomputeParticipantFromRounds,
+  sortLiveParticipants,
+} from './src/utils/liveRoomHelpers.ts';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { DEFAULT_MARNET, seaRoute, seaRouteAlternatives } from 'searoute-ts';
 import { PORTS } from 'searoute-ts/ports';
@@ -8785,7 +8790,73 @@ interface StoredLiveRoom extends LiveRoomSnapshot {
 }
 
 const LIVE_ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const LIVE_ROOMS_STORE_PATH = '/tmp/routegen_live_rooms.json';
 const liveRooms = new Map<string, StoredLiveRoom>();
+
+interface SerializedStoredLiveRoom extends LiveRoomSnapshot {
+  hostSecret: string;
+  lastActivityAt: number;
+}
+
+function hydrateLiveRoomsFromDisk() {
+  try {
+    if (!fs.existsSync(LIVE_ROOMS_STORE_PATH)) return;
+    const raw = fs.readFileSync(LIVE_ROOMS_STORE_PATH, 'utf8');
+    if (!raw.trim()) return;
+    const parsed = JSON.parse(raw) as SerializedStoredLiveRoom[];
+    if (!Array.isArray(parsed)) return;
+    const cutoff = Date.now() - 12 * 60 * 60 * 1000;
+    for (const r of parsed) {
+      if (!r?.code || (r.lastActivityAt && r.lastActivityAt < cutoff)) continue;
+      if (liveRooms.has(r.code)) continue;
+      const participantsMap = new Map<string, LiveParticipant>();
+      const totalCases = Math.max(1, r.cases?.length || 1);
+      for (const p of r.participants || []) {
+        if (!p?.participantId) continue;
+        participantsMap.set(
+          p.participantId,
+          recomputeParticipantFromRounds({ ...p, connected: false }, totalCases)
+        );
+      }
+      liveRooms.set(r.code, {
+        ...r,
+        participantsMap,
+        sockets: new Set(),
+        hostSockets: new Set(),
+        socketParticipantIds: new Map(),
+        lastActivityAt: r.lastActivityAt || Date.now(),
+      });
+    }
+  } catch {
+    // Ignore corrupt cache file
+  }
+}
+
+function persistLiveRoomsToDisk() {
+  try {
+    const serialized: SerializedStoredLiveRoom[] = [];
+    for (const room of liveRooms.values()) {
+      const snap = sanitizeLiveRoomSnapshot(room);
+      serialized.push({
+        ...snap,
+        hostSecret: room.hostSecret,
+        lastActivityAt: room.lastActivityAt,
+      });
+    }
+    fs.writeFileSync(LIVE_ROOMS_STORE_PATH, JSON.stringify(serialized), 'utf8');
+  } catch {
+    // Non-fatal in read-only environments
+  }
+}
+
+hydrateLiveRoomsFromDisk();
+
+function getOrLoadLiveRoom(code: string): StoredLiveRoom | undefined {
+  const existing = liveRooms.get(code);
+  if (existing) return existing;
+  hydrateLiveRoomsFromDisk();
+  return liveRooms.get(code);
+}
 
 function generateLiveRoomCode(): string {
   for (let attempt = 0; attempt < 40; attempt++) {
@@ -8800,20 +8871,10 @@ function generateLiveRoomCode(): string {
 
 function sanitizeLiveRoomSnapshot(room: StoredLiveRoom): LiveRoomSnapshot {
   const totalCases = Math.max(1, room.cases.length);
-  const participants = Array.from(room.participantsMap.values()).sort((a, b) => {
-    const aDone = a.completedCount || (a.submitted ? 1 : 0);
-    const bDone = b.completedCount || (b.submitted ? 1 : 0);
-    if (aDone !== bDone) return bDone - aDone;
-    if (aDone > 0 && bDone > 0) {
-      const ptsDiff = (b.totalScorePoints ?? 0) - (a.totalScorePoints ?? 0);
-      if (Math.abs(ptsDiff) > 0.05) return ptsDiff;
-      const costDiff = (a.totalCostEur ?? 999999) - (b.totalCostEur ?? 999999);
-      if (costDiff !== 0) return costDiff;
-      return (a.submittedAt || '').localeCompare(b.submittedAt || '');
-    }
-    if (b.step !== a.step) return b.step - a.step;
-    return a.joinedAt.localeCompare(b.joinedAt);
-  });
+  const normalized = Array.from(room.participantsMap.values()).map((p) =>
+    recomputeParticipantFromRounds(p, totalCases)
+  );
+  const participants = sortLiveParticipants(normalized);
 
   const activeCase = room.cases[Math.min(room.currentCaseIndex, totalCases - 1)] || room.cases[0];
 
@@ -8837,6 +8898,7 @@ function sanitizeLiveRoomSnapshot(room: StoredLiveRoom): LiveRoomSnapshot {
 
 function broadcastLiveRoom(room: StoredLiveRoom) {
   room.lastActivityAt = Date.now();
+  persistLiveRoomsToDisk();
   const payload: LiveRoomServerMessage = {
     type: 'room:state',
     room: sanitizeLiveRoomSnapshot(room),
@@ -8855,12 +8917,43 @@ function sendWsMsg(ws: WebSocket, msg: LiveRoomServerMessage) {
   }
 }
 
+function createEmptyParticipant(
+  room: StoredLiveRoom,
+  participantId: string,
+  cleanName: string
+): LiveParticipant {
+  return {
+    participantId,
+    name: cleanName,
+    connected: true,
+    step: room.status === 'active' ? 1 : 0,
+    currentCaseIndex: room.examPacing === 'teacher_paced' ? room.currentCaseIndex : 0,
+    completedCount: 0,
+    totalScorePoints: 0,
+    legsCount: 0,
+    submitted: false,
+    joinedAt: new Date().toISOString(),
+    submittedAt: null,
+    scoreOutOf10: null,
+    totalCostEur: null,
+    totalDays: null,
+    totalDistanceKm: null,
+    incoterm: null,
+    loadUnit: null,
+    legsSummary: null,
+    justificationText: null,
+    budgetOk: null,
+    deadlineOk: null,
+    roundResults: [],
+  };
+}
+
 function applyLiveRoomMessage(
   msg: LiveRoomClientMessage,
   ws?: WebSocket
 ): { ok: boolean; room?: LiveRoomSnapshot; error?: string } {
   const code = (msg.code || '').trim().toUpperCase();
-  const room = liveRooms.get(code);
+  const room = getOrLoadLiveRoom(code);
   if (!room) {
     const err = `No existe ninguna sala activa con el código «${code}».`;
     if (ws) sendWsMsg(ws, { type: 'room:error', message: err });
@@ -8969,38 +9062,25 @@ function applyLiveRoomMessage(
           existing.step = 1;
         }
       } else {
-        room.participantsMap.set(participantId, {
-          participantId,
-          name: cleanName,
-          connected: true,
-          step: room.status === 'active' ? 1 : 0,
-          currentCaseIndex: room.examPacing === 'teacher_paced' ? room.currentCaseIndex : 0,
-          completedCount: 0,
-          totalScorePoints: 0,
-          legsCount: 0,
-          submitted: false,
-          joinedAt: new Date().toISOString(),
-          submittedAt: null,
-          scoreOutOf10: null,
-          totalCostEur: null,
-          totalDays: null,
-          totalDistanceKm: null,
-          incoterm: null,
-          loadUnit: null,
-          legsSummary: null,
-          justificationText: null,
-          budgetOk: null,
-          deadlineOk: null,
-          roundResults: [],
-        });
+        room.participantsMap.set(participantId, createEmptyParticipant(room, participantId, cleanName));
       }
       if (ws) room.socketParticipantIds.set(ws, participantId);
       broadcastLiveRoom(room);
       return { ok: true, room: sanitizeLiveRoomSnapshot(room) };
     }
     case 'student:progress': {
-      const p = room.participantsMap.get(msg.participantId);
-      if (!p) return { ok: false, error: 'Participante no registrado en la sala.' };
+      const pid = (msg.participantId || '').trim();
+      if (!pid) return { ok: false, error: 'Identificador de alumno requerido.' };
+      let p = room.participantsMap.get(pid);
+      if (!p) {
+        const fallbackName = (msg.name || 'Alumno').trim().slice(0, 48) || 'Alumno';
+        p = createEmptyParticipant(room, pid, fallbackName);
+        room.participantsMap.set(pid, p);
+      } else if (msg.name && msg.name.trim()) {
+        p.name = msg.name.trim().slice(0, 48);
+      }
+      if (ws) room.socketParticipantIds.set(ws, pid);
+
       if (!p.submitted) {
         p.step = msg.step;
         if (typeof msg.caseIndex === 'number') {
@@ -9013,8 +9093,17 @@ function applyLiveRoomMessage(
       return { ok: true, room: sanitizeLiveRoomSnapshot(room) };
     }
     case 'student:submit': {
-      const p = room.participantsMap.get(msg.participantId);
-      if (!p) return { ok: false, error: 'Participante no registrado en la sala.' };
+      const pid = (msg.participantId || '').trim();
+      if (!pid) return { ok: false, error: 'Identificador de alumno requerido.' };
+      let p = room.participantsMap.get(pid);
+      if (!p) {
+        const fallbackName = (msg.name || 'Alumno').trim().slice(0, 48) || 'Alumno';
+        p = createEmptyParticipant(room, pid, fallbackName);
+        room.participantsMap.set(pid, p);
+      } else if (msg.name && msg.name.trim()) {
+        p.name = msg.name.trim().slice(0, 48);
+      }
+      if (ws) room.socketParticipantIds.set(ws, pid);
 
       const targetCaseIdx = Math.max(
         0,
@@ -9028,10 +9117,10 @@ function applyLiveRoomMessage(
       const roundResult: LiveParticipantRoundResult = {
         caseIndex: targetCaseIdx,
         missionTitle: targetCase?.mission?.title || room.mission.title,
-        scoreOutOf10: Number(msg.scoreOutOf10),
-        totalCostEur: Number(msg.totalCostEur),
-        totalDays: Number(msg.totalDays),
-        totalDistanceKm: Number(msg.totalDistanceKm),
+        scoreOutOf10: Math.max(0, Math.min(10, Number(msg.scoreOutOf10) || 0)),
+        totalCostEur: Number(msg.totalCostEur) || 0,
+        totalDays: Number(msg.totalDays) || 0,
+        totalDistanceKm: Number(msg.totalDistanceKm) || 0,
         incoterm: String(msg.incoterm || ''),
         loadUnit: String(msg.loadUnit || ''),
         legsCount: Math.max(0, Number(msg.legsCount) || 0),
@@ -9048,27 +9137,17 @@ function applyLiveRoomMessage(
       } else {
         p.roundResults.push(roundResult);
       }
-      p.roundResults.sort((a, b) => a.caseIndex - b.caseIndex);
 
-      const sumPoints = p.roundResults.reduce((acc, r) => acc + r.scoreOutOf10, 0);
-      p.completedCount = p.roundResults.length;
-      p.totalScorePoints = Math.round(sumPoints * 10) / 10;
-      p.scoreOutOf10 =
-        p.completedCount > 0 ? Math.round((sumPoints / p.completedCount) * 100) / 100 : null;
-      p.submitted = p.completedCount >= room.cases.length;
-      p.step = 4;
-      p.connected = true;
-      p.submittedAt = nowIso;
-      p.totalCostEur = roundResult.totalCostEur;
-      p.totalDays = roundResult.totalDays;
-      p.totalDistanceKm = roundResult.totalDistanceKm;
-      p.incoterm = roundResult.incoterm;
-      p.loadUnit = roundResult.loadUnit;
-      p.legsCount = roundResult.legsCount;
-      p.legsSummary = roundResult.legsSummary;
-      p.justificationText = roundResult.justificationText;
-      p.budgetOk = roundResult.budgetOk;
-      p.deadlineOk = roundResult.deadlineOk;
+      const updated = recomputeParticipantFromRounds(
+        {
+          ...p,
+          step: 4,
+          connected: true,
+          currentCaseIndex: targetCaseIdx,
+        },
+        room.cases.length
+      );
+      room.participantsMap.set(pid, updated);
 
       broadcastLiveRoom(room);
       return { ok: true, room: sanitizeLiveRoomSnapshot(room) };
@@ -9080,11 +9159,14 @@ function applyLiveRoomMessage(
 if (!process.env.VERCEL) {
   setInterval(() => {
     const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+    let deleted = false;
     for (const [code, room] of liveRooms.entries()) {
       if (room.lastActivityAt < cutoff && room.sockets.size === 0) {
         liveRooms.delete(code);
+        deleted = true;
       }
     }
+    if (deleted) persistLiveRoomsToDisk();
   }, 15 * 60 * 1000);
 }
 
@@ -9148,6 +9230,7 @@ app.post('/api/live-rooms', (req: Request, res: Response) => {
       lastActivityAt: Date.now(),
     };
     liveRooms.set(code, room);
+    persistLiveRoomsToDisk();
 
     res.json({
       code,
@@ -9165,7 +9248,7 @@ app.post('/api/live-rooms', (req: Request, res: Response) => {
 
 app.get('/api/live-rooms/:code', (req: Request, res: Response) => {
   const code = String(req.params.code || '').trim().toUpperCase();
-  const room = liveRooms.get(code);
+  const room = getOrLoadLiveRoom(code);
   if (!room) {
     res.status(404).json({ error: { message: `No se encontró ninguna sala con el código ${code}.` } });
     return;

@@ -83,6 +83,7 @@ export type LiveRoomClientMessage =
       type: 'student:progress';
       code: string;
       participantId: string;
+      name?: string;
       caseIndex?: number;
       step: LiveParticipantStep;
       legsCount: number;
@@ -91,6 +92,7 @@ export type LiveRoomClientMessage =
       type: 'student:submit';
       code: string;
       participantId: string;
+      name?: string;
       caseIndex?: number;
       scoreOutOf10: number;
       totalCostEur: number;

@@ -31,6 +31,11 @@ import type {
   LiveRoomSnapshot,
 } from '../types/liveRoom';
 import { exportLiveRoomGradesToExcel } from '../utils/examWorkbook';
+import { fetchLiveRoomFromFirestore } from '../utils/firebase';
+import {
+  recomputeParticipantFromRounds,
+  sortLiveParticipants,
+} from '../utils/liveRoomHelpers';
 import { ExamBuilderStudio } from './ExamBuilderStudio';
 import {
   RA2_INCOTERMS,
@@ -859,14 +864,28 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
   const isExam = totalCases > 1;
   const joinUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/?room=${room.code}`;
 
+  const normalizedParticipants = useMemo(
+    () =>
+      sortLiveParticipants(
+        (room.participants || []).map((p) => recomputeParticipantFromRounds(p, totalCases))
+      ),
+    [room.participants, totalCases]
+  );
+
   const submittedList = useMemo(
-    () => room.participants.filter((p) => (p.completedCount || (p.submitted ? 1 : 0)) > 0),
-    [room.participants]
+    () =>
+      normalizedParticipants.filter(
+        (p) => (p.completedCount || (p.submitted ? 1 : 0)) > 0
+      ),
+    [normalizedParticipants]
   );
 
   const fullyFinishedCount = useMemo(
-    () => room.participants.filter((p) => p.submitted || (p.completedCount || 0) >= totalCases).length,
-    [room.participants, totalCases]
+    () =>
+      normalizedParticipants.filter(
+        (p) => p.submitted || (p.completedCount || 0) >= totalCases
+      ).length,
+    [normalizedParticipants, totalCases]
   );
 
   const avgScore = useMemo(() => {
@@ -992,10 +1011,10 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
               <span>{copiedLink ? 'Enlace copiado' : 'Enlace'}</span>
             </button>
 
-            {submittedList.length > 0 && (
+            {normalizedParticipants.length > 0 && (
               <button
                 type="button"
-                onClick={() => exportLiveRoomGradesToExcel(room)}
+                onClick={() => exportLiveRoomGradesToExcel({ ...room, participants: normalizedParticipants })}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-emerald-700 text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -1125,9 +1144,14 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
         {/* Top 3 Podium (when at least 1 student submitted) */}
         {submittedList.length > 0 && (
           <div className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-              <Trophy className="w-4 h-4 text-amber-500" />
-              <span>Podio en Tiempo Real</span>
+            <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-amber-500" />
+                <span>Podio en Tiempo Real (por Puntos Acumulados)</span>
+              </div>
+              <span className="text-[11px] font-medium text-slate-500">
+                Máximo posible: {(totalCases * 10).toFixed(0)} pts
+              </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {submittedList.slice(0, 3).map((p, idx) => (
@@ -1148,12 +1172,15 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                     <div className="text-sm font-extrabold text-slate-900 truncate">{p.name}</div>
                     <div className="text-[11px] font-mono text-slate-600 mt-0.5 tabular-nums">
                       {isExam
-                        ? `${p.completedCount}/${totalCases} sup. · ${p.totalScorePoints.toFixed(1)} pts`
-                        : `${(p.totalCostEur ?? 0).toLocaleString('es-ES')} € · ${p.totalDays ?? 0} d · ${p.incoterm}`}
+                        ? `${p.completedCount}/${totalCases} sup. · Media ${(p.scoreOutOf10 ?? 0).toFixed(1)}/10`
+                        : `Media ${(p.scoreOutOf10 ?? 0).toFixed(1)}/10 · ${(p.totalCostEur ?? 0).toLocaleString('es-ES')} € · ${p.incoterm || ''}`}
                     </div>
                   </div>
-                  <div className="text-xl font-black font-mono tabular-nums text-[#1A4CE0] shrink-0">
-                    {(p.scoreOutOf10 ?? 0).toFixed(1)}
+                  <div className="text-right shrink-0">
+                    <div className="text-xl font-black font-mono tabular-nums text-[#1A4CE0]">
+                      {(p.totalScorePoints || 0).toFixed(1)}
+                    </div>
+                    <div className="text-[10px] font-bold uppercase text-slate-500">pts acum.</div>
                   </div>
                 </div>
               ))}
@@ -1169,12 +1196,12 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
             </h3>
             <span className="text-[11px] text-slate-500">
               {isExam
-                ? 'Ordenado por supuestos completados y puntos acumulados'
-                : 'Se ordena por nota, menor coste y rapidez de entrega'}
+                ? 'Ordenado por puntos acumulados y nota media'
+                : 'Ordenado por puntos acumulados, menor coste y rapidez'}
             </span>
           </div>
 
-          {room.participants.length === 0 ? (
+          {normalizedParticipants.length === 0 ? (
             <div className="p-10 text-center space-y-2 text-xs text-slate-500">
               <Users className="w-8 h-8 text-slate-300 mx-auto" />
               <p className="font-semibold text-slate-700">
@@ -1196,25 +1223,21 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                     <th className="py-2.5 px-4 w-12">#</th>
                     <th className="py-2.5 px-4">Alumno</th>
                     <th className="py-2.5 px-4">Estado en vivo</th>
-                    {isExam ? (
-                      <>
-                        <th className="py-2.5 px-4 text-right">Progreso</th>
-                        <th className="py-2.5 px-4 text-right">Puntos</th>
-                      </>
-                    ) : (
+                    <th className="py-2.5 px-4 text-right">Progreso</th>
+                    {!isExam && (
                       <>
                         <th className="py-2.5 px-4">Incoterm / Carga</th>
-                        <th className="py-2.5 px-4 text-right">Tramos</th>
                         <th className="py-2.5 px-4 text-right">Coste</th>
                         <th className="py-2.5 px-4 text-right">Plazo</th>
                       </>
                     )}
                     <th className="py-2.5 px-4 text-right">Nota Media</th>
+                    <th className="py-2.5 px-4 text-right">Puntos Acum.</th>
                     <th className="py-2.5 px-4 w-20"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {room.participants.map((p, idx) => {
+                  {normalizedParticipants.map((p, idx) => {
                     const stepMeta = STEP_LABELS[p.step] || STEP_LABELS[1];
                     const hasAnyResult = (p.completedCount || 0) > 0 || p.submitted;
                     return (
@@ -1239,53 +1262,47 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                               : stepMeta.label}
                           </span>
                         </td>
-                        {isExam ? (
-                          <>
-                            <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-slate-800">
-                              {p.completedCount || 0} / {totalCases}
-                            </td>
-                            <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700">
-                              {(p.totalScorePoints || 0).toFixed(1)}
-                            </td>
-                          </>
-                        ) : (
+                        <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-slate-800">
+                          {p.completedCount || 0} / {totalCases}
+                        </td>
+                        {!isExam && (
                           <>
                             <td className="py-2.5 px-4 font-mono text-[11px] text-slate-700">
-                              {p.submitted ? `${p.incoterm || '—'} · ${(p.loadUnit || '').replace('_', ' ')}` : '—'}
-                            </td>
-                            <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700">
-                              {p.legsCount}
+                              {hasAnyResult ? `${p.incoterm || '—'} · ${(p.loadUnit || '').replace('_', ' ')}` : '—'}
                             </td>
                             <td
                               className={`py-2.5 px-4 text-right font-mono font-semibold tabular-nums ${
-                                !p.submitted
+                                !hasAnyResult
                                   ? 'text-slate-400'
                                   : p.budgetOk
                                     ? 'text-emerald-700'
                                     : 'text-rose-700'
                               }`}
                             >
-                              {p.submitted && p.totalCostEur !== null
+                              {hasAnyResult && p.totalCostEur !== null
                                 ? `${p.totalCostEur.toLocaleString('es-ES')} €`
                                 : '—'}
                             </td>
                             <td
                               className={`py-2.5 px-4 text-right font-mono font-semibold tabular-nums ${
-                                !p.submitted
+                                !hasAnyResult
                                   ? 'text-slate-400'
                                   : p.deadlineOk
                                     ? 'text-emerald-700'
                                     : 'text-rose-700'
                               }`}
                             >
-                              {p.submitted && p.totalDays !== null ? `${p.totalDays} d` : '—'}
+                              {hasAnyResult && p.totalDays !== null ? `${p.totalDays} d` : '—'}
                             </td>
                           </>
                         )}
-                        <td className="py-2.5 px-4 text-right font-mono font-black text-sm tabular-nums text-[#1A4CE0]">
+                        <td className="py-2.5 px-4 text-right font-mono font-semibold tabular-nums text-slate-700">
                           {hasAnyResult && p.scoreOutOf10 !== null
-                            ? p.scoreOutOf10.toFixed(1)
+                            ? `${p.scoreOutOf10.toFixed(1)} / 10`
                             : '—'}
+                        </td>
+                        <td className="py-2.5 px-4 text-right font-mono font-black text-sm tabular-nums text-[#1A4CE0]">
+                          {hasAnyResult ? `${(p.totalScorePoints || 0).toFixed(1)} pts` : '—'}
                         </td>
                         <td className="py-2.5 px-4 text-right">
                           {hasAnyResult && (
@@ -1381,8 +1398,9 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
               <div>
                 <h4 className="text-sm font-bold text-slate-900">{inspectedParticipant.name}</h4>
                 <p className="text-[11px] text-slate-500">
-                  Nota: <strong className="text-[#1A4CE0]">{inspectedParticipant.scoreOutOf10?.toFixed(1)}/10</strong> ·{' '}
-                  {inspectedParticipant.incoterm} · {inspectedParticipant.loadUnit?.replace('_', ' ')}
+                  Acumulado: <strong className="text-[#1A4CE0]">{(inspectedParticipant.totalScorePoints || 0).toFixed(1)} pts</strong> ·{' '}
+                  Media: <strong>{inspectedParticipant.scoreOutOf10?.toFixed(1) ?? '—'}/10</strong> ·{' '}
+                  {inspectedParticipant.incoterm || '—'} · {inspectedParticipant.loadUnit?.replace('_', ' ') || '—'}
                 </p>
               </div>
               <button
@@ -1412,10 +1430,10 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                   </div>
                 </div>
               </div>
-              {inspectedParticipant.roundResults && inspectedParticipant.roundResults.length > 1 ? (
+              {inspectedParticipant.roundResults && inspectedParticipant.roundResults.length > 0 ? (
                 <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                   <div className="text-[11px] font-bold text-slate-700">
-                    Desglose por supuesto ({inspectedParticipant.roundResults.length})
+                    Desglose por supuesto ({inspectedParticipant.roundResults.length} · Total {(inspectedParticipant.totalScorePoints || 0).toFixed(1)} pts)
                   </div>
                   {inspectedParticipant.roundResults.map((r) => (
                     <div
@@ -1427,7 +1445,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                           #{r.caseIndex + 1} · {r.missionTitle}
                         </span>
                         <span className="font-mono font-black text-[#1A4CE0] shrink-0">
-                          {r.scoreOutOf10.toFixed(1)}/10
+                          +{r.scoreOutOf10.toFixed(1)} pts
                         </span>
                       </div>
                       <div className="text-[11px] font-mono text-slate-600">
@@ -1435,6 +1453,9 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                         {r.totalDistanceKm.toLocaleString('es-ES')} km
                       </div>
                       <div className="text-[11px] text-slate-600">{r.legsSummary}</div>
+                      {r.justificationText && (
+                        <div className="text-[11px] text-slate-500 italic">«{r.justificationText}»</div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1501,12 +1522,22 @@ export const StudentJoinRoomModal: React.FC<StudentJoinRoomModalProps> = ({
     try {
       const res = await fetch(`/api/live-rooms/${encodeURIComponent(cleanCode)}`);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.room) {
-        setErrMsg(data?.error?.message || `No existe ninguna sala activa con el código ${cleanCode}.`);
+      if (res.ok && data?.room) {
+        onJoinSuccess({ code: cleanCode, name: cleanName, room: data.room });
         return;
       }
-      onJoinSuccess({ code: cleanCode, name: cleanName, room: data.room });
+      const firestoreRoom = await fetchLiveRoomFromFirestore(cleanCode);
+      if (firestoreRoom) {
+        onJoinSuccess({ code: cleanCode, name: cleanName, room: firestoreRoom });
+        return;
+      }
+      setErrMsg(data?.error?.message || `No existe ninguna sala activa con el código ${cleanCode}.`);
     } catch {
+      const firestoreRoom = await fetchLiveRoomFromFirestore(cleanCode).catch(() => null);
+      if (firestoreRoom) {
+        onJoinSuccess({ code: cleanCode, name: cleanName, room: firestoreRoom });
+        return;
+      }
       setErrMsg('Error de conexión con el servidor al buscar la sala.');
     } finally {
       setLoading(false);
@@ -1662,7 +1693,15 @@ export const LiveClassLeaderboardCard: React.FC<LiveClassLeaderboardCardProps> =
 }) => {
   const totalCases = room.cases?.length || 1;
   const isExam = totalCases > 1;
-  const submitted = room.participants.filter((p) => (p.completedCount || (p.submitted ? 1 : 0)) > 0);
+  const submitted = useMemo(
+    () =>
+      sortLiveParticipants(
+        (room.participants || [])
+          .map((p) => recomputeParticipantFromRounds(p, totalCases))
+          .filter((p) => (p.completedCount || (p.submitted ? 1 : 0)) > 0)
+      ),
+    [room.participants, totalCases]
+  );
   const myIndex = submitted.findIndex((p) => p.participantId === myParticipantId);
 
   return (
@@ -1675,13 +1714,13 @@ export const LiveClassLeaderboardCard: React.FC<LiveClassLeaderboardCardProps> =
               Clasificación en Tiempo Real · Sala {room.code}
             </h3>
             <p className="text-xs text-slate-500">
-              {submitted.length} de {room.participants.length} alumnos con entregas registradas
+              {submitted.length} de {room.participants.length} alumnos con entregas registradas (ordenado por puntos acumulados)
             </p>
           </div>
         </div>
         {myIndex >= 0 && (
           <div className="px-3 py-1.5 rounded-xl bg-[#EFF4FF] text-[#1A4CE0] text-xs font-extrabold font-mono tabular-nums">
-            Tu puesto actual: #{myIndex + 1}
+            Tu puesto actual: #{myIndex + 1} · {(submitted[myIndex]?.totalScorePoints || 0).toFixed(1)} pts
           </div>
         )}
       </div>
@@ -1719,18 +1758,25 @@ export const LiveClassLeaderboardCard: React.FC<LiveClassLeaderboardCardProps> =
                   </div>
                   <div className="text-[11px] text-slate-500 font-mono tabular-nums">
                     {isExam
-                      ? `${p.completedCount || 0}/${totalCases} supuestos · ${(p.totalScorePoints || 0).toFixed(1)} pts acum.`
-                      : `${p.incoterm} · ${(p.totalCostEur ?? 0).toLocaleString('es-ES')} € · ${p.totalDays ?? 0} d`}
+                      ? `${p.completedCount || 0}/${totalCases} supuestos · Media ${(p.scoreOutOf10 ?? 0).toFixed(1)}/10`
+                      : `${p.incoterm || '—'} · ${(p.totalCostEur ?? 0).toLocaleString('es-ES')} € · ${p.totalDays ?? 0} d`}
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 text-right">
                 {p.budgetOk && p.deadlineOk && (
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 )}
-                <span className="font-mono text-sm font-black text-[#1A4CE0] tabular-nums">
-                  {(p.scoreOutOf10 ?? 0).toFixed(1)}
-                </span>
+                <div>
+                  <div className="font-mono text-sm font-black text-[#1A4CE0] tabular-nums">
+                    {(p.totalScorePoints || 0).toFixed(1)} pts
+                  </div>
+                  {!isExam && (
+                    <div className="text-[10px] font-mono text-slate-500 tabular-nums">
+                      {(p.scoreOutOf10 ?? 0).toFixed(1)}/10
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           );

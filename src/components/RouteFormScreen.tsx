@@ -1,17 +1,32 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import {
   AlertTriangle,
   ArrowRight,
   ArrowUpDown,
-  Box,
+  Boxes,
+  CarFront,
   Check,
+  ChevronDown,
+  Container,
+  Cpu,
+  Droplets,
+  Flame,
   Info,
   Layers,
+  Leaf,
   Loader2,
+  Maximize2,
+  Mountain,
   Navigation,
+  Package,
+  Pill,
   Plane,
+  Scale,
+  ShieldCheck,
   Ship,
+  SlidersHorizontal,
+  Snowflake,
   TrainFront,
   Truck,
 } from 'lucide-react';
@@ -38,6 +53,7 @@ import {
   evaluateSimulatorIncotermEligibility,
   type SimulatorIncotermEligibilitySummary,
 } from '../utils/incotermRouteOverlay';
+import { evaluateSmartLogisticsAdvisor } from '../utils/logisticsAdvisor';
 
 interface RouteFormScreenProps {
   origin: PlacePoint | null;
@@ -69,18 +85,79 @@ const CORRIDOR_PRESETS = [
   { label: 'Zaragoza → Duisburg', originQuery: 'Zaragoza, España', destQuery: 'Duisburg, Alemania' },
 ];
 
-const LOAD_TYPE_ORDER: ShipmentLoadType[] = [
+const CORE_LOAD_TYPES: ShipmentLoadType[] = [
   'auto',
   'FCL',
   'LCL',
   'FTL',
   'LTL',
+  'AIR_EXPRESS',
+];
+
+const SPECIALTY_LOAD_TYPES: ShipmentLoadType[] = [
   'DRY_BULK',
   'LIQUID_BULK',
   'BREAKBULK',
   'RORO',
-  'AIR_EXPRESS',
 ];
+
+function getCargoTypeIcon(type: CargoType): React.ComponentType<{ className?: string }> {
+  switch (type) {
+    case 'general':
+      return Package;
+    case 'perishable':
+      return Leaf;
+    case 'refrigerated':
+      return Snowflake;
+    case 'pharma':
+      return Pill;
+    case 'hazmat':
+      return Flame;
+    case 'heavy_bulk':
+      return Mountain;
+    case 'liquid_bulk':
+      return Droplets;
+    case 'oversized':
+      return Maximize2;
+    case 'automotive':
+      return CarFront;
+    case 'high_value':
+      return ShieldCheck;
+  }
+}
+
+function getLoadTypeIcon(loadType: ShipmentLoadType): React.ComponentType<{ className?: string }> {
+  switch (loadType) {
+    case 'auto':
+      return SlidersHorizontal;
+    case 'FCL':
+      return Container;
+    case 'LCL':
+      return Boxes;
+    case 'FTL':
+      return Truck;
+    case 'LTL':
+      return Package;
+    case 'AIR_EXPRESS':
+      return Plane;
+    case 'DRY_BULK':
+      return Mountain;
+    case 'LIQUID_BULK':
+      return Droplets;
+    case 'BREAKBULK':
+      return Maximize2;
+    case 'RORO':
+      return CarFront;
+  }
+}
+
+function getFocusModeLabel(mode: TransportMode | 'all'): string {
+  if (mode === 'road') return 'Carretera';
+  if (mode === 'rail') return 'Ferrocarril';
+  if (mode === 'sea') return 'Marítimo';
+  if (mode === 'air') return 'Aéreo';
+  return 'Todas';
+}
 
 export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
   origin,
@@ -107,15 +184,112 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
   const placesLib = useMapsLibrary('places');
   const [loadingPreset, setLoadingPreset] = useState<string | null>(null);
   const [presetError, setPresetError] = useState<string | null>(null);
-  const resolvedEligibility =
-    incotermEligibility ||
-    evaluateSimulatorIncotermEligibility({
-      origin,
-      destination,
-      loadType: cargo.loadType,
-      focusMode,
-      selectedIncoterm,
+  const [cargoDropdownOpen, setCargoDropdownOpen] = useState<boolean>(false);
+  const [otherLoadDropdownOpen, setOtherLoadDropdownOpen] = useState<boolean>(false);
+
+  const cargoDropdownRef = useRef<HTMLDivElement>(null);
+  const otherLoadDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!cargoDropdownOpen && !otherLoadDropdownOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (
+        cargoDropdownOpen &&
+        cargoDropdownRef.current &&
+        !cargoDropdownRef.current.contains(e.target as Node)
+      ) {
+        setCargoDropdownOpen(false);
+      }
+      if (
+        otherLoadDropdownOpen &&
+        otherLoadDropdownRef.current &&
+        !otherLoadDropdownRef.current.contains(e.target as Node)
+      ) {
+        setOtherLoadDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCargoDropdownOpen(false);
+        setOtherLoadDropdownOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [cargoDropdownOpen, otherLoadDropdownOpen]);
+
+  const resolvedEligibility = useMemo(
+    () =>
+      incotermEligibility ||
+      evaluateSimulatorIncotermEligibility({
+        origin,
+        destination,
+        loadType: cargo.loadType,
+        focusMode,
+        selectedIncoterm,
+      }),
+    [incotermEligibility, origin, destination, cargo.loadType, focusMode, selectedIncoterm]
+  );
+
+  const advisor = useMemo(
+    () => evaluateSmartLogisticsAdvisor({ origin, destination, cargo }),
+    [origin, destination, cargo]
+  );
+
+  const checkLoadDisabledByIncoterm = (
+    lt: ShipmentLoadType
+  ): { disabled: boolean; reason?: string } => {
+    const meta = LOAD_TYPE_META[lt];
+    const isSeaInc = Boolean(
+      selectedIncoterm && SEA_ONLY_INCOTERMS.includes(selectedIncoterm)
+    );
+    if (isSeaInc) {
+      if (lt === 'FTL' || lt === 'LTL' || lt === 'AIR_EXPRESS') {
+        return {
+          disabled: true,
+          reason: `Incoterm ${selectedIncoterm} es exclusivamente marítimo y no aplica a ${meta.shortLabel}.`,
+        };
+      }
+      if (
+        selectedIncoterm === 'FAS' &&
+        (lt === 'FCL' || lt === 'LCL' || lt === 'RORO')
+      ) {
+        return {
+          disabled: true,
+          reason: `Incoterm FAS no procede para ${meta.shortLabel}; usa graneles o Breakbulk.`,
+        };
+      }
+    } else if (selectedIncoterm === 'EXW') {
+      if (lt === 'FCL' || lt === 'LCL' || lt === 'AIR_EXPRESS') {
+        return {
+          disabled: true,
+          reason: `Incoterm EXW no aplica a ${meta.shortLabel}; usa FCA.`,
+        };
+      }
+    }
+    return { disabled: false };
+  };
+
+  const handleApplyRecommendation = () => {
+    onCargoChange({
+      ...cargo,
+      loadType: advisor.recommendedLoadType,
     });
+    if (onSelectIncoterm) {
+      onSelectIncoterm(advisor.recommendedIncoterm);
+    }
+    onFocusModeChange(advisor.recommendedFocusMode);
+    setOtherLoadDropdownOpen(false);
+  };
+
+  const isRecommendationApplied =
+    cargo.loadType === advisor.recommendedLoadType &&
+    (!onSelectIncoterm || selectedIncoterm === advisor.recommendedIncoterm) &&
+    focusMode === advisor.recommendedFocusMode;
 
   const handleSwap = () => {
     const prevO = origin;
@@ -161,6 +335,14 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
     (Boolean(origin) || originText.trim().length >= 2) &&
     (Boolean(destination) || destinationText.trim().length >= 2);
 
+  const ActiveCargoIcon = getCargoTypeIcon(cargo.cargoType);
+  const ActiveLoadIcon = getLoadTypeIcon(cargo.loadType);
+  const RecommendedLoadIcon = getLoadTypeIcon(advisor.recommendedLoadType);
+  const isSpecialtySelected = SPECIALTY_LOAD_TYPES.includes(cargo.loadType);
+  const ActiveSpecialtyIcon = isSpecialtySelected
+    ? getLoadTypeIcon(cargo.loadType)
+    : Layers;
+
   const modeButtons: Array<{
     key: TransportMode | 'all';
     label: string;
@@ -184,7 +366,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                 Nueva simulación de ruta internacional
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Introduce origen, destino, modalidad de carga y especificaciones para comparar alternativas de transporte internacional.
+                Define origen y destino, caracteriza tu mercancía y aplica el empaquetado e Incoterm óptimos.
               </p>
             </div>
 
@@ -192,7 +374,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
               <button
                 type="button"
                 onClick={onViewExistingResults}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EFF4FF] hover:bg-[#E1EAFF] text-[#1A4CE0] text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EFF4FF] hover:bg-[#E1EAFF] text-[#1A4CE0] text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <span>Ver mapa calculado</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -230,11 +412,11 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
             </div>
           </div>
 
-          {/* Origin & Destination Block */}
+          {/* 0. Origin & Destination Block */}
           <div className="space-y-3.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                Origen y Destino
+              <span className="text-xs font-semibold text-slate-800">
+                Origen y destino del corredor
               </span>
               <button
                 type="button"
@@ -243,7 +425,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1A4CE0] hover:text-[#153DB8] disabled:opacity-40 transition-colors cursor-pointer"
               >
                 <ArrowUpDown className="w-3.5 h-3.5" />
-                Invertir puntos
+                <span>Invertir puntos</span>
               </button>
             </div>
 
@@ -299,172 +481,93 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
 
           <hr className="border-slate-100" />
 
-          {/* Cargo Specifications + FCL / LCL / FTL / LTL Modality */}
+          {/* 1. Product / Cargo Type, Weight & Volume FIRST */}
           <div className="space-y-4">
-            <span className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
-              Especificaciones de la mercancía y modalidad
-            </span>
-
-            {/* Load Type Selector (FCL / LCL / FTL / LTL / Air Express) */}
-            <div className="space-y-2">
-              <label className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                <Box className="w-3.5 h-3.5 text-[#1A4CE0]" />
-                <span>Modalidad logística (Contenedor · Camión · Graneles · Breakbulk · Ro-Ro · Aéreo)</span>
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                {LOAD_TYPE_ORDER.map((lt) => {
-                  const meta = LOAD_TYPE_META[lt];
-                  const active = cargo.loadType === lt;
-                  const isSeaInc = Boolean(
-                    selectedIncoterm && SEA_ONLY_INCOTERMS.includes(selectedIncoterm)
-                  );
-                  let disabledByIncoterm = false;
-                  let disabledReason: string | undefined;
-                  if (isSeaInc) {
-                    if (lt === 'FTL' || lt === 'LTL' || lt === 'AIR_EXPRESS') {
-                      disabledByIncoterm = true;
-                      disabledReason = `Incoterm ${selectedIncoterm} es exclusivamente marítimo y no aplica a ${meta.shortLabel}.`;
-                    } else if (
-                      selectedIncoterm === 'FAS' &&
-                      (lt === 'FCL' || lt === 'LCL' || lt === 'RORO')
-                    ) {
-                      disabledByIncoterm = true;
-                      disabledReason = `Incoterm FAS no procede para ${meta.shortLabel}; usa graneles o Breakbulk.`;
-                    }
-                  } else if (selectedIncoterm === 'EXW') {
-                    if (lt === 'FCL' || lt === 'LCL' || lt === 'AIR_EXPRESS') {
-                      disabledByIncoterm = true;
-                      disabledReason = `Incoterm EXW no aplica a ${meta.shortLabel}; usa FCA.`;
-                    }
-                  }
-                  return (
-                    <button
-                      key={lt}
-                      type="button"
-                      disabled={disabledByIncoterm}
-                      title={disabledReason || meta.description}
-                      onClick={() => onCargoChange({ ...cargo, loadType: lt })}
-                      className={`p-2.5 rounded-xl border text-left transition-all ${
-                        disabledByIncoterm
-                          ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-55 cursor-not-allowed'
-                          : active
-                            ? 'bg-[#EFF4FF] border-[#1A4CE0] text-[#1A4CE0] ring-2 ring-[#1A4CE0]/12 cursor-pointer'
-                            : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200 cursor-pointer'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">{meta.shortLabel}</div>
-                      <div className="text-[10px] opacity-80 truncate mt-0.5">{meta.scope}</div>
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-[11px] text-slate-500 leading-snug">
-                <span className="font-semibold text-slate-700">
-                  {LOAD_TYPE_META[cargo.loadType].label}:
-                </span>{' '}
-                {LOAD_TYPE_META[cargo.loadType].description}
-              </p>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900">
+                1. Producto y dimensiones de la carga
+              </h2>
+              <span className="text-xs text-slate-500 tabular-nums">
+                Densidad: {advisor.densityKgPerM3.toLocaleString('es-ES')} kg/m³
+              </span>
             </div>
 
-            {onSelectIncoterm && (
-              <div className="space-y-2.5 pt-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-xs font-medium text-slate-500">
-                    Incoterm 2020 (selección dinámica según modalidad, modo y ruta)
-                  </label>
-                  <span className="text-[11px] font-mono font-semibold text-[#1A4CE0]">
-                    {selectedIncoterm ? `Activo: ${selectedIncoterm}` : 'Sin aplicar'}
-                  </span>
-                </div>
-
-                {incotermNotice && (
-                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 flex items-start gap-2">
-                    <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
-                    <span>{incotermNotice}</span>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onSelectIncoterm(null)}
-                    className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
-                      selectedIncoterm === null
-                        ? 'bg-slate-900 border-slate-900 text-white'
-                        : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200'
-                    }`}
-                  >
-                    Sin Incoterm
-                  </button>
-                  {RA2_INCOTERMS.map((inc) => {
-                    const active = selectedIncoterm === inc.code;
-                    const elig = resolvedEligibility.byCode[inc.code];
-                    const allowed = elig ? elig.allowed : true;
-                    return (
-                      <button
-                        key={inc.code}
-                        type="button"
-                        disabled={!allowed}
-                        title={
-                          !allowed
-                            ? elig.reason
-                            : elig?.expertTip || `Aplicar ${inc.code}`
-                        }
-                        onClick={() => onSelectIncoterm(inc.code)}
-                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-bold transition-colors ${
-                          !allowed
-                            ? 'bg-slate-100 border-slate-200 text-slate-400 line-through opacity-55 cursor-not-allowed'
-                            : active
-                              ? 'bg-[#1A4CE0] border-[#1A4CE0] text-white shadow-xs cursor-pointer'
-                              : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200 cursor-pointer'
-                        }`}
-                      >
-                        {inc.code}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200/80 text-[11px] text-slate-600 space-y-1">
-                  <div className="flex items-start gap-1.5 text-slate-800 font-medium">
-                    <Info className="w-3.5 h-3.5 text-[#1A4CE0] shrink-0 mt-0.5" />
-                    <span>{resolvedEligibility.recommendedHint}</span>
-                  </div>
-                  {resolvedEligibility.activeTip && (
-                    <div className="text-amber-800 font-medium pl-5">
-                      {resolvedEligibility.activeTip}
-                    </div>
-                  )}
-                  {resolvedEligibility.blockedItems.length > 0 && (
-                    <div className="text-[10px] text-slate-500 pl-5 leading-snug">
-                      <strong className="text-slate-700">No disponibles aquí:</strong>{' '}
-                      {resolvedEligibility.blockedItems.map((b) => b.code).join(', ')} —{' '}
-                      {resolvedEligibility.blockedItems[0].reason}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-              <div className="sm:col-span-6">
-                <label htmlFor="cargo-type" className="block text-xs font-medium text-slate-500 mb-1.5">
+              {/* Custom Icon Dropdown for Cargo Type */}
+              <div className="sm:col-span-6 relative" ref={cargoDropdownRef}>
+                <label className="block text-xs font-medium text-slate-500 mb-1.5">
                   Tipo de mercancía
                 </label>
-                <select
-                  id="cargo-type"
-                  value={cargo.cargoType}
-                  onChange={(e) =>
-                    onCargoChange({ ...cargo, cargoType: e.target.value as CargoType })
-                  }
-                  className="w-full bg-[#F3F5F8] text-slate-900 text-sm font-medium rounded-xl px-4 py-3 border border-transparent focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#1A4CE0]/12 transition-all"
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={cargoDropdownOpen}
+                  onClick={() => setCargoDropdownOpen((prev) => !prev)}
+                  className="w-full bg-[#F3F5F8] hover:bg-[#EBEEF3] text-slate-900 text-sm font-medium rounded-xl px-3.5 py-2.5 border border-transparent focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#1A4CE0]/12 transition-all flex items-center justify-between gap-2.5 cursor-pointer text-left"
                 >
-                  {(Object.keys(CARGO_TYPE_META) as CargoType[]).map((type) => (
-                    <option key={type} value={type}>
-                      {CARGO_TYPE_META[type].label}
-                    </option>
-                  ))}
-                </select>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-7 h-7 rounded-lg bg-white border border-slate-200/80 text-[#1A4CE0] flex items-center justify-center shrink-0">
+                      <ActiveCargoIcon className="w-4 h-4" />
+                    </span>
+                    <span className="truncate font-semibold text-slate-900">
+                      {CARGO_TYPE_META[cargo.cargoType].label}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-150 ${
+                      cargoDropdownOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {cargoDropdownOpen && (
+                  <div
+                    role="listbox"
+                    aria-label="Seleccionar tipo de mercancía"
+                    className="absolute left-0 right-0 sm:w-[440px] top-full mt-1.5 z-30 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-80 overflow-y-auto"
+                  >
+                    {(Object.keys(CARGO_TYPE_META) as CargoType[]).map((type) => {
+                      const meta = CARGO_TYPE_META[type];
+                      const TypeIcon = getCargoTypeIcon(type);
+                      const selected = cargo.cargoType === type;
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            onCargoChange({ ...cargo, cargoType: type });
+                            setCargoDropdownOpen(false);
+                          }}
+                          className={`flex items-start gap-2.5 p-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                            selected
+                              ? 'bg-[#EFF4FF] text-[#1A4CE0]'
+                              : 'hover:bg-slate-50 text-slate-800'
+                          }`}
+                        >
+                          <span
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                              selected
+                                ? 'bg-[#1A4CE0] text-white'
+                                : 'bg-[#F3F5F8] text-slate-600'
+                            }`}
+                          >
+                            <TypeIcon className="w-3.5 h-3.5" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-xs font-semibold leading-snug">
+                              {meta.label}
+                            </span>
+                            <span className="block text-[10px] text-slate-500 leading-snug mt-0.5 line-clamp-2">
+                              {meta.description}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="sm:col-span-3">
@@ -515,18 +618,327 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
               <span aria-hidden="true">·</span>
               <span className="font-medium text-slate-700">{containerEq}</span>
               <span aria-hidden="true">·</span>
-              <span>Peso tasable aéreo: {airChargeableKg.toLocaleString('es-ES')} kg</span>
+              <span>Tasable aéreo: {airChargeableKg.toLocaleString('es-ES')} kg</span>
             </div>
           </div>
 
-          {/* Mode Focus & Road Routing Preferences Card */}
+          <hr className="border-slate-100" />
+
+          {/* 2. Algorithmic Suggestion + Packaging / Logistics Modality */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900">
+                2. Empaquetado y modalidad logística
+              </h2>
+              <span className="text-xs text-slate-500">
+                Calculado según mercancía, peso, volumen y corredor
+              </span>
+            </div>
+
+            {/* Algorithmic Smart Recommendation Strip */}
+            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#EFF4FF] border border-[#1A4CE0]/20 text-[#1A4CE0] flex items-center justify-center shrink-0">
+                  <RecommendedLoadIcon className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#1A4CE0]">
+                      <Cpu className="w-3.5 h-3.5" />
+                      <span>Sugerencia algorítmica</span>
+                    </span>
+                    <span aria-hidden="true" className="text-slate-300">·</span>
+                    <span className="font-bold text-slate-900">{advisor.packagingLabel}</span>
+                    <span aria-hidden="true" className="text-slate-300">·</span>
+                    <span className="font-mono font-semibold text-slate-700">
+                      Incoterm {advisor.recommendedIncoterm}
+                    </span>
+                    <span aria-hidden="true" className="text-slate-300">·</span>
+                    <span className="text-slate-600">
+                      Modo {getFocusModeLabel(advisor.recommendedFocusMode)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {advisor.rationale}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleApplyRecommendation}
+                disabled={isRecommendationApplied}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 transition-colors ${
+                  isRecommendationApplied
+                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-800 cursor-default'
+                    : 'bg-[#1A4CE0] hover:bg-[#153DB8] text-white shadow-xs cursor-pointer'
+                }`}
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>{isRecommendationApplied ? 'Sugerencia aplicada' : 'Aplicar sugerencia'}</span>
+              </button>
+            </div>
+
+            {/* 6 Core Modalities + Clean "Otros" Dropdown */}
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                {CORE_LOAD_TYPES.map((lt) => {
+                  const meta = LOAD_TYPE_META[lt];
+                  const Icon = getLoadTypeIcon(lt);
+                  const active = cargo.loadType === lt;
+                  const isSuggested = advisor.recommendedLoadType === lt;
+                  const lockCheck = checkLoadDisabledByIncoterm(lt);
+                  return (
+                    <button
+                      key={lt}
+                      type="button"
+                      disabled={lockCheck.disabled}
+                      title={lockCheck.reason || meta.description}
+                      onClick={() => onCargoChange({ ...cargo, loadType: lt })}
+                      className={`p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-2 ${
+                        lockCheck.disabled
+                          ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-55 cursor-not-allowed'
+                          : active
+                            ? 'bg-[#EFF4FF] border-[#1A4CE0] text-[#1A4CE0] ring-2 ring-[#1A4CE0]/12 cursor-pointer'
+                            : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200 cursor-pointer'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        {isSuggested && !lockCheck.disabled && (
+                          <span className="text-[10px] font-bold text-[#1A4CE0]">
+                            Sugerido
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold truncate">{meta.shortLabel}</div>
+                        <div className="text-[10px] opacity-80 truncate mt-0.5">{meta.scope}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* "Otros" Specialty Load Modalities Dropdown */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-0.5">
+                <div className="relative" ref={otherLoadDropdownRef}>
+                  <button
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={otherLoadDropdownOpen}
+                    onClick={() => setOtherLoadDropdownOpen((prev) => !prev)}
+                    className={`w-full sm:w-auto px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all inline-flex items-center justify-between gap-3 cursor-pointer ${
+                      isSpecialtySelected
+                        ? 'bg-[#EFF4FF] border-[#1A4CE0] text-[#1A4CE0] ring-2 ring-[#1A4CE0]/12'
+                        : advisor.isSpecialtyLoad
+                          ? 'bg-white border-[#1A4CE0]/40 text-slate-800 hover:border-[#1A4CE0]'
+                          : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <ActiveSpecialtyIcon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">
+                        {isSpecialtySelected
+                          ? `Otros: ${LOAD_TYPE_META[cargo.loadType].shortLabel}`
+                          : 'Otros (Granel sólido, líquido, Breakbulk, Ro-Ro)'}
+                      </span>
+                      {advisor.isSpecialtyLoad && !isSpecialtySelected && (
+                        <span className="text-[10px] font-bold text-[#1A4CE0] shrink-0">
+                          · Sugerido: {LOAD_TYPE_META[advisor.recommendedLoadType].shortLabel}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
+                        otherLoadDropdownOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {otherLoadDropdownOpen && (
+                    <div
+                      role="listbox"
+                      aria-label="Otras modalidades de carga especializadas"
+                      className="absolute left-0 bottom-full sm:bottom-auto sm:top-full mb-1.5 sm:mb-0 sm:mt-1.5 w-full sm:w-[420px] z-30 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 space-y-1"
+                    >
+                      <div className="px-2.5 py-1 text-[11px] font-semibold text-slate-400">
+                        Cargas especiales (Graneles, Proyecto y Carga Rodada)
+                      </div>
+                      {SPECIALTY_LOAD_TYPES.map((lt) => {
+                        const meta = LOAD_TYPE_META[lt];
+                        const Icon = getLoadTypeIcon(lt);
+                        const active = cargo.loadType === lt;
+                        const isSuggested = advisor.recommendedLoadType === lt;
+                        const lockCheck = checkLoadDisabledByIncoterm(lt);
+                        return (
+                          <button
+                            key={lt}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            disabled={lockCheck.disabled}
+                            title={lockCheck.reason || meta.description}
+                            onClick={() => {
+                              onCargoChange({ ...cargo, loadType: lt });
+                              setOtherLoadDropdownOpen(false);
+                            }}
+                            className={`w-full flex items-start gap-3 p-2.5 rounded-xl text-left transition-colors ${
+                              lockCheck.disabled
+                                ? 'bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed'
+                                : active
+                                  ? 'bg-[#EFF4FF] text-[#1A4CE0] cursor-pointer'
+                                  : 'hover:bg-slate-50 text-slate-800 cursor-pointer'
+                            }`}
+                          >
+                            <span
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                                active
+                                  ? 'bg-[#1A4CE0] text-white'
+                                  : 'bg-[#F3F5F8] text-slate-700'
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold">{meta.shortLabel}</span>
+                                <span className="text-[10px] font-medium text-slate-500">
+                                  {isSuggested && !lockCheck.disabled
+                                    ? 'Sugerido por algoritmo'
+                                    : meta.scope}
+                                </span>
+                              </span>
+                              <span className="block text-[11px] text-slate-500 leading-snug mt-0.5">
+                                {lockCheck.disabled ? lockCheck.reason : meta.description}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 text-xs text-slate-600 min-w-0">
+                  <ActiveLoadIcon className="w-3.5 h-3.5 text-[#1A4CE0] shrink-0" />
+                  <span className="truncate">
+                    <strong className="text-slate-800">{LOAD_TYPE_META[cargo.loadType].label}:</strong>{' '}
+                    {LOAD_TYPE_META[cargo.loadType].description}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <hr className="border-slate-100" />
+
+          {/* 3. Incoterm 2020 AFTER Origin/Dest, Product, and Packaging */}
+          {onSelectIncoterm && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-slate-900 inline-flex items-center gap-2">
+                  <Scale className="w-4 h-4 text-[#1A4CE0]" />
+                  <span>3. Incoterm 2020 aplicable a la operación</span>
+                </h2>
+                <span className="text-xs font-mono font-semibold text-[#1A4CE0]">
+                  {selectedIncoterm ? `Activo: ${selectedIncoterm}` : `Sugerido: ${advisor.recommendedIncoterm}`}
+                </span>
+              </div>
+
+              {incotermNotice && (
+                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <span>{incotermNotice}</span>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onSelectIncoterm(null)}
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                    selectedIncoterm === null
+                      ? 'bg-slate-900 border-slate-900 text-white'
+                      : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200'
+                  }`}
+                >
+                  Sin Incoterm
+                </button>
+                {RA2_INCOTERMS.map((inc) => {
+                  const active = selectedIncoterm === inc.code;
+                  const elig = resolvedEligibility.byCode[inc.code];
+                  const allowed = elig ? elig.allowed : true;
+                  const isAdvisorPick = advisor.recommendedIncoterm === inc.code && allowed;
+                  return (
+                    <button
+                      key={inc.code}
+                      type="button"
+                      disabled={!allowed}
+                      title={
+                        !allowed
+                          ? elig.reason
+                          : elig?.expertTip ||
+                            (isAdvisorPick
+                              ? `Recomendado para ${LOAD_TYPE_META[cargo.loadType].shortLabel} en esta ruta`
+                              : `Aplicar ${inc.code}`)
+                      }
+                      onClick={() => onSelectIncoterm(inc.code)}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-colors whitespace-nowrap ${
+                        !allowed
+                          ? 'bg-slate-100 border-slate-200 text-slate-400 line-through opacity-55 cursor-not-allowed'
+                          : active
+                            ? 'bg-[#1A4CE0] border-[#1A4CE0] text-white shadow-xs cursor-pointer'
+                            : isAdvisorPick
+                              ? 'bg-[#EFF4FF] border-[#1A4CE0]/40 text-[#1A4CE0] hover:bg-[#E1EAFF] cursor-pointer'
+                              : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200 cursor-pointer'
+                      }`}
+                    >
+                      {inc.code}
+                      {isAdvisorPick && !active ? ' *' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200/80 text-xs text-slate-600 space-y-1">
+                <div className="flex items-start gap-2 text-slate-800 font-medium">
+                  <Info className="w-3.5 h-3.5 text-[#1A4CE0] shrink-0 mt-0.5" />
+                  <span>
+                    {resolvedEligibility.recommendedHint}{' '}
+                    <span className="text-[#1A4CE0] font-semibold">
+                      (*Sugerido: {advisor.recommendedIncoterm}
+                      {advisor.alternativeIncoterms.length > 0
+                        ? ` · alt. ${advisor.alternativeIncoterms.join(', ')}`
+                        : ''}
+                      )
+                    </span>
+                  </span>
+                </div>
+                {resolvedEligibility.activeTip && (
+                  <div className="text-amber-800 font-medium pl-5">
+                    {resolvedEligibility.activeTip}
+                  </div>
+                )}
+                {resolvedEligibility.blockedItems.length > 0 && (
+                  <div className="text-[11px] text-slate-500 pl-5 leading-snug">
+                    <strong className="text-slate-700">No disponibles aquí:</strong>{' '}
+                    {resolvedEligibility.blockedItems.map((b) => b.code).join(', ')} —{' '}
+                    {resolvedEligibility.blockedItems[0].reason}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 4. Mode Focus & Road Routing Preferences */}
           <div className="border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-4 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-slate-900">
-                Modo prioritario y parámetros viales
+              <span className="text-sm font-bold text-slate-900">
+                4. Modo prioritario y parámetros viales
               </span>
               <span className="text-xs text-slate-500">
-                Se generarán múltiples alternativas por cada medio de transporte
+                Comparará alternativas compatibles con el Incoterm elegido
               </span>
             </div>
 
@@ -552,7 +964,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                     disabled={disabledByIncoterm}
                     title={disabledTitle}
                     onClick={() => onFocusModeChange(key)}
-                    className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                       disabledByIncoterm
                         ? 'text-slate-400 opacity-50 line-through cursor-not-allowed'
                         : active

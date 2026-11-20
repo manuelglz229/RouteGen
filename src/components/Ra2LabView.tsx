@@ -85,18 +85,32 @@ import type {
   StructureKind,
 } from '../types/logistics';
 import {
+  auth,
+  fetchLiveRoomFromFirestore,
   fetchRa2Submissions,
+  saveLiveRoomSnapshotToFirestore,
   saveRa2Submission,
+  saveStudentLiveSubmissionToFirestore,
+  subscribeToLiveRoomDoc,
+  subscribeToLiveRoomSubmissions,
   type Ra2SubmissionRecord,
   type RouteGenUser,
 } from '../utils/firebase';
 import { useMapAppearance } from '../utils/mapStyleConfig';
 import type {
+  LiveParticipant,
+  LiveParticipantRoundResult,
   LiveParticipantStep,
   LiveRoomClientMessage,
   LiveRoomServerMessage,
   LiveRoomSnapshot,
 } from '../types/liveRoom';
+import {
+  deduplicateRoundResults,
+  mergeLiveRoomSnapshots,
+  recomputeParticipantFromRounds,
+  sortLiveParticipants,
+} from '../utils/liveRoomHelpers';
 import {
   LiveClassLeaderboardCard,
   StudentJoinRoomModal,
@@ -124,6 +138,16 @@ type GamePhase =
   | 'teacher_create'
   | 'teacher_live'
   | 'student_lobby';
+
+interface PracticeSessionRound {
+  missionId: string;
+  missionTitle: string;
+  scoreOutOf10: number;
+  incoterm: string;
+  totalCostEur: number;
+  totalDays: number;
+  completedAt: string;
+}
 
 interface DecisionAuditItem {
   id: string;
@@ -654,10 +678,45 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
   const [liveAlert, setLiveAlert] = useState<string | null>(null);
   const [activeLiveCaseIndex, setActiveLiveCaseIndex] = useState<number>(0);
   const activeLiveCaseIndexRef = useRef<number>(0);
+  const [localRoomRounds, setLocalRoomRounds] = useState<LiveParticipantRoundResult[]>([]);
+  const [roomSyncStatus, setRoomSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [roomSyncError, setRoomSyncError] = useState<string | null>(null);
+  const lastSubmittedLivePayloadRef = useRef<Extract<LiveRoomClientMessage, { type: 'student:submit' }> | null>(null);
+  const firestoreSubsRef = useRef<LiveParticipant[]>([]);
+  const [firestoreSubsVersion, setFirestoreSubsVersion] = useState<number>(0);
+
+  // Individual practice accumulated session score (persisted per user in localStorage)
+  const practiceStorageKey = `routgen_practice_rounds_v1_${currentUser.uid || 'guest'}`;
+  const [practiceRounds, setPracticeRounds] = useState<PracticeSessionRound[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(`routgen_practice_rounds_v1_${currentUser.uid || 'guest'}`);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as PracticeSessionRound[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const autoSavedMissionsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(practiceStorageKey);
+      if (!raw) {
+        setPracticeRounds([]);
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      setPracticeRounds(Array.isArray(parsed) ? (parsed as PracticeSessionRound[]) : []);
+    } catch {
+      setPracticeRounds([]);
+    }
+  }, [practiceStorageKey]);
+
   const [participantId] = useState<string>(() => {
     try {
       const existing = window.sessionStorage.getItem('routegen_live_pid');
-      if (existing) return existing;
+      if (existing && /^[a-zA-Z0-9_\-]+$/.test(existing)) return existing;
       const created = `pid_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       window.sessionStorage.setItem('routegen_live_pid', created);
       return created;
@@ -683,27 +742,69 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
     return () => clearSpawnTimers();
   }, [clearSpawnTimers]);
 
-  const sendLiveAction = useCallback(async (msg: LiveRoomClientMessage) => {
-    const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(msg));
-      if (msg.type !== 'student:submit') return;
-    }
-    if (msg.type === 'host:subscribe') return;
-    try {
-      const res = await fetch(`/api/live-rooms/${encodeURIComponent(msg.code)}/action`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(msg),
+  const applyMergedLiveRoom = useCallback(
+    (incoming: LiveRoomSnapshot) => {
+      setLiveRoom((prev) => {
+        const merged = mergeLiveRoomSnapshots(
+          incoming,
+          prev && prev.code === incoming.code ? prev : null,
+          firestoreSubsRef.current
+        );
+        return merged || incoming;
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.room) {
-        setLiveRoom(data.room as LiveRoomSnapshot);
+    },
+    []
+  );
+
+  const sendLiveAction = useCallback(
+    async (msg: LiveRoomClientMessage): Promise<{ ok: boolean; room?: LiveRoomSnapshot; error?: string }> => {
+      const ws = wsRef.current;
+      const wsOpen = Boolean(ws && ws.readyState === WebSocket.OPEN);
+
+      if (msg.type === 'host:subscribe') {
+        if (wsOpen && ws) ws.send(JSON.stringify(msg));
+        return { ok: true };
       }
-    } catch {
-      // Ignore transient network errors; polling/reconnect handles sync
-    }
-  }, []);
+
+      // Lightweight non-critical telemetry can use WS if open, else HTTP
+      if (msg.type === 'student:progress' && wsOpen && ws) {
+        ws.send(JSON.stringify(msg));
+        return { ok: true };
+      }
+
+      // Authoritative mutations (student:join, student:submit, host:*) always go via HTTP
+      // so the caller gets deterministic confirmation & server broadcasts WS to everyone else.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(`/api/live-rooms/${encodeURIComponent(msg.code)}/action`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(msg),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data?.room) {
+            applyMergedLiveRoom(data.room as LiveRoomSnapshot);
+            return { ok: true, room: data.room as LiveRoomSnapshot };
+          }
+          if (res.status >= 400 && res.status < 500) {
+            return { ok: false, error: data?.error?.message || 'Error en la sala.' };
+          }
+        } catch {
+          if (attempt === 0) {
+            await new Promise((r) => window.setTimeout(r, 450));
+            continue;
+          }
+        }
+      }
+
+      if (wsOpen && ws) {
+        ws.send(JSON.stringify(msg));
+        return { ok: true };
+      }
+      return { ok: false, error: 'Sin conexión con el servidor de la sala.' };
+    },
+    [applyMergedLiveRoom]
+  );
 
   const registerAllRoomHubs = useCallback((room: LiveRoomSnapshot) => {
     const casesList =
@@ -777,19 +878,90 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
       setLiveRole('student');
       setHostSecret(null);
       setStudentLiveName(payload.name);
-      setLiveRoom(payload.room);
-      registerAllRoomHubs(payload.room);
+      setRoomSyncStatus('idle');
+      setRoomSyncError(null);
+
+      let storedLocalRounds: LiveParticipantRoundResult[] = [];
+      try {
+        const raw = window.localStorage.getItem(`routgen_live_rounds_${payload.code}_${participantId}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) storedLocalRounds = deduplicateRoundResults(parsed);
+        }
+      } catch {}
+
+      const existingServerParticipant = payload.room.participants?.find(
+        (p) => p.participantId === participantId
+      );
+      const mergedRounds = deduplicateRoundResults([
+        ...(existingServerParticipant?.roundResults || []),
+        ...storedLocalRounds,
+      ]);
+      setLocalRoomRounds(mergedRounds);
+
+      const totalCases = Math.max(1, payload.room.cases?.length || 1);
+      const initialRoom =
+        mergedRounds.length > 0
+          ? {
+              ...payload.room,
+              participants: sortLiveParticipants([
+                ...(payload.room.participants || []).filter((p) => p.participantId !== participantId),
+                recomputeParticipantFromRounds(
+                  {
+                    participantId,
+                    name: payload.name,
+                    connected: true,
+                    step: mergedRounds.length >= totalCases ? 4 : 1,
+                    currentCaseIndex: Math.min(totalCases - 1, mergedRounds.length),
+                    completedCount: mergedRounds.length,
+                    totalScorePoints: 0,
+                    legsCount: 0,
+                    submitted: mergedRounds.length >= totalCases,
+                    joinedAt: existingServerParticipant?.joinedAt || new Date().toISOString(),
+                    submittedAt: existingServerParticipant?.submittedAt || null,
+                    scoreOutOf10: null,
+                    totalCostEur: null,
+                    totalDays: null,
+                    totalDistanceKm: null,
+                    incoterm: null,
+                    loadUnit: null,
+                    legsSummary: null,
+                    justificationText: null,
+                    budgetOk: null,
+                    deadlineOk: null,
+                    roundResults: mergedRounds,
+                  },
+                  totalCases
+                ),
+              ]),
+            }
+          : payload.room;
+
+      setLiveRoom(initialRoom);
+      registerAllRoomHubs(initialRoom);
+
+      const doneSet = new Set(mergedRounds.map((r) => r.caseIndex));
+      let nextUnfinishedIdx = 0;
+      for (let i = 0; i < totalCases; i++) {
+        if (!doneSet.has(i)) {
+          nextUnfinishedIdx = i;
+          break;
+        }
+        nextUnfinishedIdx = totalCases - 1;
+      }
 
       const startIdx =
-        payload.room.examPacing === 'teacher_paced' ? payload.room.currentCaseIndex || 0 : 0;
+        initialRoom.examPacing === 'teacher_paced'
+          ? initialRoom.currentCaseIndex || 0
+          : nextUnfinishedIdx;
 
-      if (payload.room.status === 'lobby') {
+      if (initialRoom.status === 'lobby') {
         setActiveLiveCaseIndex(startIdx);
         activeLiveCaseIndexRef.current = startIdx;
         liveRoomMissionRef.current = null;
         setGamePhase('student_lobby');
       } else {
-        loadLiveCaseByIndex(payload.room, startIdx);
+        loadLiveCaseByIndex(initialRoom, startIdx);
       }
 
       void sendLiveAction({
@@ -809,11 +981,15 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
       } catch {}
       wsRef.current = null;
     }
+    firestoreSubsRef.current = [];
     setWsConnected(false);
     setLiveRole('none');
     setLiveRoom(null);
     setHostSecret(null);
     setLiveAlert(null);
+    setLocalRoomRounds([]);
+    setRoomSyncStatus('idle');
+    setRoomSyncError(null);
     setActiveLiveCaseIndex(0);
     activeLiveCaseIndexRef.current = 0;
     liveRoomMissionRef.current = null;
@@ -829,6 +1005,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
     setLiveAlert(null);
     registerAllRoomHubs(pendingTeacherRoom.room);
     setGamePhase('teacher_live');
+    void saveLiveRoomSnapshotToFirestore(pendingTeacherRoom.room);
     onConsumePendingTeacherRoom?.();
   }, [pendingTeacherRoom, onConsumePendingTeacherRoom, registerAllRoomHubs]);
 
@@ -837,17 +1014,26 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
     if (!pendingLiveJoin) return;
     let cancelled = false;
     (async () => {
+      const cleanCode = pendingLiveJoin.code.trim().toUpperCase();
       try {
-        const res = await fetch(
-          `/api/live-rooms/${encodeURIComponent(pendingLiveJoin.code.trim().toUpperCase())}`
-        );
+        const res = await fetch(`/api/live-rooms/${encodeURIComponent(cleanCode)}`);
         const data = await res.json().catch(() => ({}));
         if (cancelled) return;
         if (res.ok && data?.room) {
           enterStudentLiveRoom({
-            code: pendingLiveJoin.code.trim().toUpperCase(),
+            code: cleanCode,
             name: pendingLiveJoin.name,
             room: data.room as LiveRoomSnapshot,
+          });
+          return;
+        }
+        const fsRoom = await fetchLiveRoomFromFirestore(cleanCode);
+        if (cancelled) return;
+        if (fsRoom) {
+          enterStudentLiveRoom({
+            code: cleanCode,
+            name: pendingLiveJoin.name,
+            room: fsRoom,
           });
         } else {
           setLiveAlert(
@@ -857,9 +1043,18 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
           setJoinModalOpen(true);
         }
       } catch {
+        const fsRoom = await fetchLiveRoomFromFirestore(cleanCode).catch(() => null);
         if (!cancelled) {
-          setLiveAlert('No se pudo conectar con el servidor para unirse a la sala.');
-          setJoinModalOpen(true);
+          if (fsRoom) {
+            enterStudentLiveRoom({
+              code: cleanCode,
+              name: pendingLiveJoin.name,
+              room: fsRoom,
+            });
+          } else {
+            setLiveAlert('No se pudo conectar con el servidor para unirse a la sala.');
+            setJoinModalOpen(true);
+          }
         }
       } finally {
         onConsumePendingLiveJoin?.();
@@ -904,19 +1099,21 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
           const parsed = JSON.parse(String(event.data)) as LiveRoomServerMessage;
           if (parsed.type === 'room:state') {
             const incoming = parsed.room;
-            setLiveRoom(incoming);
+            applyMergedLiveRoom(incoming);
             if (liveRole === 'student') {
               registerAllRoomHubs(incoming);
               if (incoming.status === 'active') {
                 const targetIdx =
-                  incoming.examPacing === 'teacher_paced' ? incoming.currentCaseIndex || 0 : 0;
+                  incoming.examPacing === 'teacher_paced'
+                    ? incoming.currentCaseIndex || 0
+                    : activeLiveCaseIndexRef.current;
                 if (liveRoomMissionRef.current === null) {
                   loadLiveCaseByIndex(incoming, targetIdx);
                 } else if (
                   incoming.examPacing === 'teacher_paced' &&
-                  targetIdx !== activeLiveCaseIndexRef.current
+                  (incoming.currentCaseIndex || 0) !== activeLiveCaseIndexRef.current
                 ) {
-                  loadLiveCaseByIndex(incoming, targetIdx);
+                  loadLiveCaseByIndex(incoming, incoming.currentCaseIndex || 0);
                 }
               }
             }
@@ -959,9 +1156,65 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
     hostSecret,
     studentLiveName,
     participantId,
+    applyMergedLiveRoom,
     loadLiveCaseByIndex,
     registerAllRoomHubs,
   ]);
+
+  // Firestore real-time bridge (essential for Vercel serverless & persistence across reloads)
+  useEffect(() => {
+    if (liveRole === 'none' || !liveRoom?.code || !auth.currentUser) return;
+    const roomCode = liveRoom.code;
+
+    if (liveRole === 'teacher') {
+      const unsub = subscribeToLiveRoomSubmissions(roomCode, (subs) => {
+        firestoreSubsRef.current = subs;
+        setFirestoreSubsVersion((v) => v + 1);
+        setLiveRoom((prev) => {
+          if (!prev || prev.code !== roomCode) return prev;
+          return mergeLiveRoomSnapshots(prev, null, subs) || prev;
+        });
+      });
+      return () => unsub();
+    }
+
+    if (liveRole === 'student') {
+      const unsub = subscribeToLiveRoomDoc(roomCode, (fsRoom) => {
+        applyMergedLiveRoom(fsRoom);
+        registerAllRoomHubs(fsRoom);
+        if (fsRoom.status === 'active') {
+          if (liveRoomMissionRef.current === null) {
+            const targetIdx =
+              fsRoom.examPacing === 'teacher_paced'
+                ? fsRoom.currentCaseIndex || 0
+                : activeLiveCaseIndexRef.current;
+            loadLiveCaseByIndex(fsRoom, targetIdx);
+          } else if (
+            fsRoom.examPacing === 'teacher_paced' &&
+            (fsRoom.currentCaseIndex || 0) !== activeLiveCaseIndexRef.current
+          ) {
+            loadLiveCaseByIndex(fsRoom, fsRoom.currentCaseIndex || 0);
+          }
+        }
+      });
+      return () => unsub();
+    }
+  }, [
+    liveRole,
+    liveRoom?.code,
+    applyMergedLiveRoom,
+    loadLiveCaseByIndex,
+    registerAllRoomHubs,
+  ]);
+
+  // Persist teacher's live room snapshot to Firestore whenever participants/status update
+  useEffect(() => {
+    if (liveRole !== 'teacher' || !liveRoom?.code) return;
+    const timer = window.setTimeout(() => {
+      void saveLiveRoomSnapshotToFirestore(liveRoom);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [liveRole, liveRoom, firestoreSubsVersion]);
 
   // Lightweight HTTP polling fallback when WS is temporarily disconnected
   useEffect(() => {
@@ -973,27 +1226,29 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
         const data = await res.json().catch(() => ({}));
         if (res.ok && data?.room) {
           const incoming = data.room as LiveRoomSnapshot;
-          setLiveRoom(incoming);
+          applyMergedLiveRoom(incoming);
           if (liveRole === 'student' && incoming.status === 'active') {
             registerAllRoomHubs(incoming);
             const targetIdx =
-              incoming.examPacing === 'teacher_paced' ? incoming.currentCaseIndex || 0 : 0;
+              incoming.examPacing === 'teacher_paced'
+                ? incoming.currentCaseIndex || 0
+                : activeLiveCaseIndexRef.current;
             if (liveRoomMissionRef.current === null) {
               loadLiveCaseByIndex(incoming, targetIdx);
             } else if (
               incoming.examPacing === 'teacher_paced' &&
-              targetIdx !== activeLiveCaseIndexRef.current
+              (incoming.currentCaseIndex || 0) !== activeLiveCaseIndexRef.current
             ) {
-              loadLiveCaseByIndex(incoming, targetIdx);
+              loadLiveCaseByIndex(incoming, incoming.currentCaseIndex || 0);
             }
           }
         }
       } catch {
         // Ignore polling blip
       }
-    }, 4000);
+    }, 3500);
     return () => window.clearInterval(id);
-  }, [liveRole, liveRoom?.code, wsConnected, loadLiveCaseByIndex, registerAllRoomHubs]);
+  }, [liveRole, liveRoom?.code, wsConnected, applyMergedLiveRoom, loadLiveCaseByIndex, registerAllRoomHubs]);
 
   const handleNodesLoaded = useCallback((hubs: Ra2Hub[], isLoading: boolean) => {
     setLoadingNodes(isLoading);
@@ -1096,6 +1351,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
       type: 'student:progress',
       code: liveRoom.code,
       participantId,
+      name: studentLiveName || currentUser.displayName || 'Alumno',
       step: step as LiveParticipantStep,
       legsCount: legs.length,
       caseIndex: activeLiveCaseIndex,
@@ -1108,6 +1364,8 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
     legs.length,
     activeLiveCaseIndex,
     participantId,
+    studentLiveName,
+    currentUser.displayName,
     sendLiveAction,
   ]);
 
@@ -1481,6 +1739,29 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
     setLegs((prev) => prev.filter((_, i) => i !== idx));
   };
 
+  const syncStudentSubmission = useCallback(
+    async (
+      payload: Extract<LiveRoomClientMessage, { type: 'student:submit' }>,
+      mergedParticipant: LiveParticipant
+    ) => {
+      setRoomSyncStatus('syncing');
+      setRoomSyncError(null);
+      const [serverRes] = await Promise.all([
+        sendLiveAction(payload),
+        auth.currentUser
+          ? saveStudentLiveSubmissionToFirestore(payload.code, mergedParticipant)
+          : Promise.resolve(),
+      ]);
+      if (serverRes.ok || auth.currentUser) {
+        setRoomSyncStatus('synced');
+      } else {
+        setRoomSyncStatus('error');
+        setRoomSyncError(serverRes.error || 'No se pudo confirmar la entrega en el servidor.');
+      }
+    },
+    [sendLiveAction]
+  );
+
   const handleFinalizeEvaluation = () => {
     const isConnected =
       report.connectedToOrigin && report.connectedToDestination && report.chainContinuous;
@@ -1492,18 +1773,96 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
     setPostEvalMenuOpen(false);
     setGamePhase('evaluated');
 
-    if (liveRole === 'student' && liveRoom?.code) {
-      const legsSummary = report.computedLegs
-        .map(
-          (l) =>
-            `${l.fromHub?.city || l.fromHubId} -> ${l.toHub?.city || l.toHubId} [${MODE_SHORT_LABEL[l.mode]}]`
-        )
-        .join(' | ');
+    const legsSummary = report.computedLegs
+      .map(
+        (l) =>
+          `${l.fromHub?.city || l.fromHubId} -> ${l.toHub?.city || l.toHubId} [${MODE_SHORT_LABEL[l.mode]}]`
+      )
+      .join(' | ');
+    const budgetOkNow = report.costBreakdown.totalEur <= activeMission.maxBudgetEur;
+    const deadlineOkNow = report.totalDays <= activeMission.maxDays;
 
-      void sendLiveAction({
+    if (liveRole === 'student' && liveRoom?.code) {
+      const nowIso = new Date().toISOString();
+      const cleanName = studentLiveName || currentUser.displayName || 'Alumno';
+      const newRound: LiveParticipantRoundResult = {
+        caseIndex: activeLiveCaseIndex,
+        missionTitle: activeMission.title,
+        scoreOutOf10: report.scoreOutOf10,
+        totalCostEur: report.costBreakdown.totalEur,
+        totalDays: report.totalDays,
+        totalDistanceKm: report.totalDistanceKm,
+        incoterm: effectiveIncoterm,
+        loadUnit: effectiveLoadUnit,
+        legsCount: report.computedLegs.length,
+        legsSummary: legsSummary || 'Sin tramos definidos',
+        justificationText: studentNote.trim(),
+        budgetOk: budgetOkNow,
+        deadlineOk: deadlineOkNow,
+        submittedAt: nowIso,
+      };
+
+      const existingServerParticipant = liveRoom.participants.find(
+        (p) => p.participantId === participantId
+      );
+      const nextRounds = deduplicateRoundResults([
+        ...(existingServerParticipant?.roundResults || []),
+        ...localRoomRounds,
+        newRound,
+      ]);
+      setLocalRoomRounds(nextRounds);
+      try {
+        window.localStorage.setItem(
+          `routgen_live_rounds_${liveRoom.code}_${participantId}`,
+          JSON.stringify(nextRounds)
+        );
+      } catch {}
+
+      const totalCases = Math.max(1, liveRoom.cases?.length || 1);
+      const optimisticParticipant = recomputeParticipantFromRounds(
+        {
+          participantId,
+          name: cleanName,
+          connected: true,
+          step: 4,
+          currentCaseIndex: activeLiveCaseIndex,
+          completedCount: nextRounds.length,
+          totalScorePoints: 0,
+          legsCount: newRound.legsCount,
+          submitted: nextRounds.length >= totalCases,
+          joinedAt: existingServerParticipant?.joinedAt || nowIso,
+          submittedAt: nowIso,
+          scoreOutOf10: report.scoreOutOf10,
+          totalCostEur: newRound.totalCostEur,
+          totalDays: newRound.totalDays,
+          totalDistanceKm: newRound.totalDistanceKm,
+          incoterm: newRound.incoterm,
+          loadUnit: newRound.loadUnit,
+          legsSummary: newRound.legsSummary,
+          justificationText: newRound.justificationText,
+          budgetOk: budgetOkNow,
+          deadlineOk: deadlineOkNow,
+          roundResults: nextRounds,
+        },
+        totalCases
+      );
+
+      setLiveRoom((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          participants: sortLiveParticipants([
+            ...prev.participants.filter((p) => p.participantId !== participantId),
+            optimisticParticipant,
+          ]),
+        };
+      });
+
+      const payload: Extract<LiveRoomClientMessage, { type: 'student:submit' }> = {
         type: 'student:submit',
         code: liveRoom.code,
         participantId,
+        name: cleanName,
         caseIndex: activeLiveCaseIndex,
         scoreOutOf10: report.scoreOutOf10,
         totalCostEur: report.costBreakdown.totalEur,
@@ -1514,9 +1873,63 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
         legsCount: report.computedLegs.length,
         legsSummary: legsSummary || 'Sin tramos definidos',
         justificationText: studentNote.trim(),
-        budgetOk: report.costBreakdown.totalEur <= activeMission.maxBudgetEur,
-        deadlineOk: report.totalDays <= activeMission.maxDays,
+        budgetOk: budgetOkNow,
+        deadlineOk: deadlineOkNow,
+      };
+      lastSubmittedLivePayloadRef.current = payload;
+      void syncStudentSubmission(payload, optimisticParticipant);
+    } else if (liveRole === 'none') {
+      // Individual practice accumulation + automatic submission persistence
+      const entry: PracticeSessionRound = {
+        missionId: activeMission.id,
+        missionTitle: activeMission.title,
+        scoreOutOf10: report.scoreOutOf10,
+        incoterm: effectiveIncoterm,
+        totalCostEur: report.costBreakdown.totalEur,
+        totalDays: report.totalDays,
+        completedAt: new Date().toISOString(),
+      };
+      setPracticeRounds((prev) => {
+        const next = [...prev.filter((r) => r.missionId !== activeMission.id), entry];
+        try {
+          window.localStorage.setItem(practiceStorageKey, JSON.stringify(next.slice(-50)));
+        } catch {}
+        return next;
       });
+
+      if (!autoSavedMissionsRef.current.has(activeMission.id)) {
+        autoSavedMissionsRef.current.add(activeMission.id);
+        const isGuest = currentUser.uid.startsWith('guest-');
+        void saveRa2Submission(
+          {
+            userId: currentUser.uid,
+            studentName: currentUser.displayName,
+            studentEmail: currentUser.email,
+            missionId: activeMission.id,
+            missionTitle: activeMission.title,
+            incoterm: effectiveIncoterm,
+            totalDistanceKm: report.totalDistanceKm,
+            totalDurationHours: report.totalDurationHours,
+            estimatedCostEur: report.costBreakdown.totalEur,
+            co2Kg: report.totalCo2Kg,
+            scoreOutOf10: report.scoreOutOf10,
+            passedCriteriaCount: report.passedCriteriaCount,
+            justificationText:
+              studentNote.trim() || 'Práctica completada mediante juego interactivo de rutas.',
+            legsSummary: legsSummary || 'Sin tramos definidos',
+          },
+          isGuest
+        )
+          .then(() => {
+            setSaveMessage({
+              type: 'ok',
+              text: isGuest
+                ? `Práctica sumada a tu marcador (${report.scoreOutOf10.toFixed(1)} pts) y guardada en este navegador.`
+                : `Práctica sumada (${report.scoreOutOf10.toFixed(1)} pts) y registrada automáticamente en el historial del profesor.`,
+            });
+          })
+          .catch(() => {});
+      }
     }
   };
 
@@ -2141,6 +2554,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
             setLiveRoom(room);
             setLiveAlert(null);
             setGamePhase('teacher_live');
+            void saveLiveRoomSnapshotToFirestore(room);
           }}
         />
       )}
@@ -2264,6 +2678,36 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                         ? ` · Supuesto ${activeLiveCaseIndex + 1}/${liveRoom.cases?.length}`
                         : ''}{' '}
                       · {studentLiveName || currentUser.displayName}
+                    </span>
+                  </span>
+                )}
+                {liveRole === 'student' &&
+                  liveRoom &&
+                  (() => {
+                    const myP = liveRoom.participants.find((p) => p.participantId === participantId);
+                    const rounds = deduplicateRoundResults([
+                      ...(myP?.roundResults || []),
+                      ...localRoomRounds,
+                    ]);
+                    const pts =
+                      rounds.length > 0
+                        ? Math.round(rounds.reduce((s, r) => s + r.scoreOutOf10, 0) * 10) / 10
+                        : (myP?.totalScorePoints ?? 0);
+                    if (rounds.length === 0 && pts <= 0) return null;
+                    return (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-mono font-extrabold text-emerald-800 shrink-0 tabular-nums">
+                        <Award className="w-3 h-3 text-emerald-600" />
+                        <span>
+                          Acumulado: {pts.toFixed(1)} pts ({rounds.length || myP?.completedCount || 0}/{liveRoom.cases?.length || 1})
+                        </span>
+                      </span>
+                    );
+                  })()}
+                {liveRole === 'none' && practiceRounds.length > 0 && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-mono font-extrabold text-emerald-800 shrink-0 tabular-nums">
+                    <Award className="w-3 h-3 text-emerald-600" />
+                    <span>
+                      Acumulado: {practiceRounds.reduce((s, r) => s + r.scoreOutOf10, 0).toFixed(1)} pts ({practiceRounds.length} retos)
                     </span>
                   </span>
                 )}
@@ -3308,95 +3752,242 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
               <div className="max-w-4xl mx-auto space-y-5">
                 {/* Final Score Card */}
-                <div className={`p-5 rounded-2xl border ${verdictLabel.color} space-y-2`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider opacity-80">
-                        Resultado de tu Operación
-                      </div>
-                      <h2 className="text-xl font-extrabold tracking-tight">{verdictLabel.title}</h2>
-                      <div className="text-xs opacity-90">{activeMission.title}</div>
-                    </div>
-                    <div className="px-4 py-2 rounded-2xl bg-white border border-current/20 text-center shrink-0">
-                      <div className="text-2xl font-black font-mono tabular-nums">
-                        {report.scoreOutOf10.toFixed(1)}
-                      </div>
-                      <div className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                        sobre 10
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                {(() => {
+                  const myParticipant =
+                    liveRole === 'student' && liveRoom
+                      ? liveRoom.participants.find((p) => p.participantId === participantId)
+                      : undefined;
+                  const liveRounds = deduplicateRoundResults([
+                    ...(myParticipant?.roundResults || []),
+                    ...localRoomRounds,
+                  ]);
+                  const liveTotalPts =
+                    liveRounds.length > 0
+                      ? Math.round(liveRounds.reduce((s, r) => s + r.scoreOutOf10, 0) * 10) / 10
+                      : Math.max(report.scoreOutOf10, myParticipant?.totalScorePoints || 0);
+                  const soloTotalPts =
+                    Math.round(practiceRounds.reduce((s, r) => s + r.scoreOutOf10, 0) * 10) / 10;
+                  const accumulatedDisplayPts =
+                    liveRole === 'student' ? liveTotalPts : Math.max(report.scoreOutOf10, soloTotalPts);
+                  const accumulatedCount =
+                    liveRole === 'student'
+                      ? Math.max(1, liveRounds.length || myParticipant?.completedCount || 1)
+                      : Math.max(1, practiceRounds.length);
 
-                {/* Multi-Case Live Exam Progression Card */}
+                  return (
+                    <div className={`p-5 rounded-2xl border ${verdictLabel.color} space-y-2`}>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold uppercase tracking-wider opacity-80">
+                            Resultado de tu Operación
+                          </div>
+                          <h2 className="text-xl font-extrabold tracking-tight">{verdictLabel.title}</h2>
+                          <div className="text-xs opacity-90">{activeMission.title}</div>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <div className="px-4 py-2 rounded-2xl bg-white border border-current/20 text-center">
+                            <div className="text-2xl font-black font-mono tabular-nums">
+                              {report.scoreOutOf10.toFixed(1)}
+                            </div>
+                            <div className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                              esta tarea / 10
+                            </div>
+                          </div>
+                          <div className="px-4 py-2 rounded-2xl bg-[#1A4CE0] text-white text-center shadow-xs">
+                            <div className="text-2xl font-black font-mono tabular-nums">
+                              {accumulatedDisplayPts.toFixed(1)}
+                            </div>
+                            <div className="text-[10px] font-bold uppercase tracking-wider opacity-90">
+                              pts acum. ({accumulatedCount})
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Multi-Case & Single-Case Live Exam Progression Card */}
                 {liveRole === 'student' &&
                   liveRoom &&
-                  (liveRoom.cases?.length || 1) > 1 &&
                   (() => {
-                    const totalCases = liveRoom.cases?.length || 1;
+                    const totalCases = Math.max(1, liveRoom.cases?.length || 1);
                     const myParticipant = liveRoom.participants.find(
                       (p) => p.participantId === participantId
                     );
-                    const completed = myParticipant?.completedCount || 1;
-                    const totalPts = myParticipant?.totalScorePoints ?? report.scoreOutOf10;
-                    const avgExamScore = myParticipant?.scoreOutOf10 ?? report.scoreOutOf10;
+                    const mergedRounds = deduplicateRoundResults([
+                      ...(myParticipant?.roundResults || []),
+                      ...localRoomRounds,
+                    ]);
+                    const completed = Math.max(1, mergedRounds.length || myParticipant?.completedCount || 1);
+                    const totalPts =
+                      mergedRounds.length > 0
+                        ? Math.round(mergedRounds.reduce((s, r) => s + r.scoreOutOf10, 0) * 10) / 10
+                        : Math.max(report.scoreOutOf10, myParticipant?.totalScorePoints || 0);
+                    const avgExamScore = Math.round((totalPts / completed) * 100) / 100;
                     const isLastCase = activeLiveCaseIndex + 1 >= totalCases;
                     const isTeacherPaced = liveRoom.examPacing === 'teacher_paced';
                     const teacherAhead =
                       isTeacherPaced && (liveRoom.currentCaseIndex || 0) > activeLiveCaseIndex;
 
                     return (
-                      <div className="bg-white rounded-2xl border border-[#1A4CE0]/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div className="space-y-1">
-                          <div className="text-xs font-bold text-[#1A4CE0]">
-                            {liveRoom.examTitle || 'Examen en Vivo'} · Supuesto{' '}
-                            {activeLiveCaseIndex + 1} de {totalCases}
+                      <div className="bg-white rounded-2xl border border-[#1A4CE0]/30 p-4 sm:p-5 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#1A4CE0]">
+                              <span>
+                                {liveRoom.examTitle || 'Examen en Vivo'} · Supuesto{' '}
+                                {activeLiveCaseIndex + 1} de {totalCases}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
+                                  roomSyncStatus === 'synced'
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : roomSyncStatus === 'error'
+                                      ? 'bg-rose-50 text-rose-700'
+                                      : 'bg-amber-50 text-amber-700'
+                                }`}
+                              >
+                                {roomSyncStatus === 'synced'
+                                  ? 'Guardado en ranking'
+                                  : roomSyncStatus === 'error'
+                                    ? 'Error de sincronización'
+                                    : 'Sincronizando...'}
+                              </span>
+                            </div>
+                            <div className="text-sm font-extrabold text-slate-900">
+                              {isLastCase
+                                ? totalCases > 1
+                                  ? 'Has completado todos los supuestos del examen'
+                                  : 'Entrega registrada en el ranking en directo'
+                                : isTeacherPaced && !teacherAhead
+                                  ? 'Entrega registrada. Esperando a que el profesor pase al siguiente supuesto'
+                                  : 'Entrega registrada. Continúa con el siguiente supuesto'}
+                            </div>
+                            <div className="text-xs text-slate-600 font-mono tabular-nums">
+                              Progreso: {completed}/{totalCases} · Acumulado:{' '}
+                              <strong className="text-[#1A4CE0]">{totalPts.toFixed(1)} pts</strong> ·
+                              Media: {avgExamScore.toFixed(1)}/10
+                            </div>
                           </div>
-                          <div className="text-sm font-extrabold text-slate-900">
-                            {isLastCase
-                              ? 'Has completado todos los supuestos del examen'
-                              : isTeacherPaced && !teacherAhead
-                                ? 'Entrega registrada. Esperando a que el profesor pase al siguiente supuesto'
-                                : 'Entrega registrada. Continúa con el siguiente supuesto'}
-                          </div>
-                          <div className="text-xs text-slate-600 font-mono tabular-nums">
-                            Progreso: {completed}/{totalCases} · Acumulado: {totalPts.toFixed(1)} pts
-                            · Media: {avgExamScore.toFixed(1)}/10
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {roomSyncStatus === 'error' && lastSubmittedLivePayloadRef.current && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const payload = lastSubmittedLivePayloadRef.current;
+                                  const p = liveRoom.participants.find(
+                                    (x) => x.participantId === participantId
+                                  );
+                                  if (payload && p) {
+                                    void syncStudentSubmission(payload, p);
+                                  }
+                                }}
+                                className="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                              >
+                                {roomSyncError ? 'Reintentar envío' : 'Reintentar'}
+                              </button>
+                            )}
+
+                            {!isLastCase && (!isTeacherPaced || teacherAhead) ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  loadLiveCaseByIndex(
+                                    liveRoom,
+                                    isTeacherPaced
+                                      ? liveRoom.currentCaseIndex || activeLiveCaseIndex + 1
+                                      : activeLiveCaseIndex + 1
+                                  )
+                                }
+                                className="py-3 px-5 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer whitespace-nowrap"
+                              >
+                                <span>
+                                  Siguiente Supuesto ({activeLiveCaseIndex + 2}/{totalCases})
+                                </span>
+                                <ArrowRight className="w-4 h-4" />
+                              </button>
+                            ) : !isLastCase && isTeacherPaced ? (
+                              <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#EFF4FF] border border-[#1A4CE0]/20 text-xs font-bold text-[#1A4CE0] whitespace-nowrap">
+                                <Clock className="w-4 h-4 animate-pulse" />
+                                <span>Modo Kahoot · Espera al profesor</span>
+                              </div>
+                            ) : (
+                              <div className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 whitespace-nowrap">
+                                <CheckCircle2 className="w-4 h-4" />
+                                <span>{totalCases > 1 ? 'Examen completado' : 'Entregado'}</span>
+                              </div>
+                            )}
                           </div>
                         </div>
 
-                        {!isLastCase && (!isTeacherPaced || teacherAhead) ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              loadLiveCaseByIndex(
-                                liveRoom,
-                                isTeacherPaced
-                                  ? liveRoom.currentCaseIndex || activeLiveCaseIndex + 1
-                                  : activeLiveCaseIndex + 1
-                              )
-                            }
-                            className="shrink-0 py-3 px-5 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer whitespace-nowrap"
-                          >
-                            <span>
-                              Siguiente Supuesto ({activeLiveCaseIndex + 2}/{totalCases})
-                            </span>
-                            <ArrowRight className="w-4 h-4" />
-                          </button>
-                        ) : !isLastCase && isTeacherPaced ? (
-                          <div className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#EFF4FF] border border-[#1A4CE0]/20 text-xs font-bold text-[#1A4CE0] whitespace-nowrap">
-                            <Clock className="w-4 h-4 animate-pulse" />
-                            <span>Modo Kahoot · Espera al profesor</span>
-                          </div>
-                        ) : (
-                          <div className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 whitespace-nowrap">
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>Examen completado</span>
+                        {mergedRounds.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+                            {mergedRounds.map((r) => (
+                              <span
+                                key={r.caseIndex}
+                                className="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[11px] font-mono text-slate-700 tabular-nums"
+                              >
+                                Sup. {r.caseIndex + 1}:{' '}
+                                <strong className="text-[#1A4CE0]">
+                                  +{r.scoreOutOf10.toFixed(1)} pts
+                                </strong>
+                              </span>
+                            ))}
                           </div>
                         )}
                       </div>
                     );
                   })()}
+
+                {/* Individual Practice Accumulated Points Card */}
+                {liveRole === 'none' && practiceRounds.length > 0 && (
+                  <div className="bg-white rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-emerald-800">
+                          Marcador Acumulado · Práctica Individual
+                        </div>
+                        <div className="text-xs text-slate-600 font-mono tabular-nums mt-0.5">
+                          Retos completados: <strong>{practiceRounds.length}</strong> · Acumulado:{' '}
+                          <strong className="text-emerald-700">
+                            {practiceRounds.reduce((s, r) => s + r.scoreOutOf10, 0).toFixed(1)} pts
+                          </strong>{' '}
+                          · Media:{' '}
+                          {(
+                            practiceRounds.reduce((s, r) => s + r.scoreOutOf10, 0) /
+                            practiceRounds.length
+                          ).toFixed(1)}
+                          /10
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPracticeRounds([]);
+                          try {
+                            window.localStorage.removeItem(practiceStorageKey);
+                          } catch {}
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 text-[11px] font-semibold text-slate-600 cursor-pointer"
+                      >
+                        Reiniciar marcador
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {practiceRounds.slice(-8).map((r, idx) => (
+                        <span
+                          key={r.missionId}
+                          title={r.missionTitle}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50/70 border border-emerald-200 text-[11px] font-mono text-emerald-900 tabular-nums"
+                        >
+                          #{idx + 1}: +{r.scoreOutOf10.toFixed(1)} pts
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Live Classroom Leaderboard when playing inside a teacher room */}
                 {liveRole === 'student' && liveRoom && (
@@ -3860,10 +4451,26 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
       {historyOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <ClipboardCheck className="w-4 h-4 text-[#1A4CE0]" />
-                <h3 className="text-sm font-bold text-slate-900">Mis Prácticas Guardadas</h3>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Mis Prácticas Guardadas</h3>
+                  {submissions.length > 0 && (
+                    <p className="text-[11px] font-mono text-slate-600 tabular-nums">
+                      {submissions.length} entregas · Puntos acumulados:{' '}
+                      <strong className="text-[#1A4CE0]">
+                        {submissions.reduce((acc, s) => acc + (s.scoreOutOf10 || 0), 0).toFixed(1)} pts
+                      </strong>{' '}
+                      · Media:{' '}
+                      {(
+                        submissions.reduce((acc, s) => acc + (s.scoreOutOf10 || 0), 0) /
+                        submissions.length
+                      ).toFixed(1)}
+                      /10
+                    </p>
+                  )}
+                </div>
               </div>
               <button
                 type="button"

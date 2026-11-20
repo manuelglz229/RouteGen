@@ -73,6 +73,70 @@
         "updatedAt": { "type": "string", "maxLength": 40 }
       },
       "required": ["id", "title", "ownerUid", "examPacing", "casesCount", "cases", "createdAt", "updatedAt"]
+    },
+    "LiveRoom": {
+      "title": "LiveRoom",
+      "description": "Teacher-hosted live classroom exam/practice session with accumulated participant scores",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 16 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "hostName": { "type": "string", "maxLength": 80 },
+        "examTitle": { "type": "string", "maxLength": 160 },
+        "examPacing": { "type": "string", "enum": ["student_paced", "teacher_paced"] },
+        "currentCaseIndex": { "type": "number" },
+        "status": { "type": "string", "enum": ["lobby", "active", "finished"] },
+        "casesCount": { "type": "number" },
+        "cases": { "type": "array" },
+        "participants": { "type": "array" },
+        "mission": { "type": "object" },
+        "originHub": { "type": "object" },
+        "destinationHub": { "type": "object" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "startedAt": { "type": "string", "maxLength": 40 },
+        "finishedAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": [
+        "code", "ownerUid", "hostName", "examTitle", "examPacing",
+        "currentCaseIndex", "status", "casesCount", "cases", "participants",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "LiveRoomSubmission": {
+      "title": "LiveRoomSubmission",
+      "description": "Authenticated student accumulated rounds & points inside a live classroom room",
+      "type": "object",
+      "properties": {
+        "participantId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "connected": { "type": "boolean" },
+        "step": { "type": "number" },
+        "currentCaseIndex": { "type": "number" },
+        "completedCount": { "type": "number" },
+        "totalScorePoints": { "type": "number" },
+        "legsCount": { "type": "number" },
+        "submitted": { "type": "boolean" },
+        "joinedAt": { "type": "string", "maxLength": 40 },
+        "submittedAt": { "type": "string", "maxLength": 40 },
+        "scoreOutOf10": { "type": "number" },
+        "totalCostEur": { "type": "number" },
+        "totalDays": { "type": "number" },
+        "totalDistanceKm": { "type": "number" },
+        "incoterm": { "type": "string" },
+        "loadUnit": { "type": "string" },
+        "legsSummary": { "type": "string" },
+        "justificationText": { "type": "string" },
+        "budgetOk": { "type": "boolean" },
+        "deadlineOk": { "type": "boolean" },
+        "roundResults": { "type": "array" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": [
+        "participantId", "userId", "name", "step", "currentCaseIndex",
+        "completedCount", "totalScorePoints", "roundResults", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -91,6 +155,14 @@
     "/examBanks/{examId}": {
       "schema": { "$ref": "#/entities/ExamBank" },
       "description": "Admin practical exam banks with multi-case simulations"
+    },
+    "/liveRooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/LiveRoom" },
+      "description": "Live classroom rooms with snapshot of cases and accumulated student scores"
+    },
+    "/liveRooms/{roomCode}/submissions/{participantId}": {
+      "schema": { "$ref": "#/entities/LiveRoomSubmission" },
+      "description": "Per-student live room submissions synced in real time to teacher dashboard"
     }
   }
 }

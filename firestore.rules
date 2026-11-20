@@ -57,6 +57,55 @@ service cloud.firestore {
         data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 40;
     }
 
+    function isValidLiveRoom(data) {
+      return data.keys().hasAll([
+          'code', 'ownerUid', 'hostName', 'examTitle', 'examPacing',
+          'currentCaseIndex', 'status', 'casesCount', 'cases', 'participants',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'ownerUid', 'hostName', 'examTitle', 'examPacing',
+          'currentCaseIndex', 'status', 'casesCount', 'cases', 'participants',
+          'mission', 'originHub', 'destinationHub',
+          'createdAt', 'startedAt', 'finishedAt', 'updatedAt'
+        ]) &&
+        data.code is string && data.code.size() >= 4 && data.code.size() <= 16 &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid &&
+        data.hostName is string && data.hostName.size() > 0 && data.hostName.size() <= 80 &&
+        data.examTitle is string && data.examTitle.size() > 0 && data.examTitle.size() <= 160 &&
+        data.examPacing in ['student_paced', 'teacher_paced'] &&
+        data.currentCaseIndex is number && data.currentCaseIndex >= 0 && data.currentCaseIndex < 50 &&
+        data.status in ['lobby', 'active', 'finished'] &&
+        data.casesCount is number && data.casesCount >= 1 && data.casesCount <= 50 &&
+        data.cases is list && data.cases.size() >= 1 && data.cases.size() <= 50 &&
+        data.participants is list && data.participants.size() <= 200 &&
+        data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidLiveRoomSubmission(data) {
+      return data.keys().hasAll([
+          'participantId', 'userId', 'name', 'step', 'currentCaseIndex',
+          'completedCount', 'totalScorePoints', 'roundResults', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'participantId', 'userId', 'name', 'connected', 'step', 'currentCaseIndex',
+          'completedCount', 'totalScorePoints', 'legsCount', 'submitted', 'joinedAt',
+          'submittedAt', 'scoreOutOf10', 'totalCostEur', 'totalDays', 'totalDistanceKm',
+          'incoterm', 'loadUnit', 'legsSummary', 'justificationText', 'budgetOk',
+          'deadlineOk', 'roundResults', 'updatedAt'
+        ]) &&
+        data.participantId is string && isValidId(data.participantId) &&
+        data.userId is string && data.userId == request.auth.uid &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 80 &&
+        data.step is number && data.step >= 0 && data.step <= 4 &&
+        data.currentCaseIndex is number && data.currentCaseIndex >= 0 && data.currentCaseIndex < 50 &&
+        data.completedCount is number && data.completedCount >= 0 && data.completedCount <= 50 &&
+        data.totalScorePoints is number && data.totalScorePoints >= 0 && data.totalScorePoints <= 500 &&
+        data.roundResults is list && data.roundResults.size() <= 50 &&
+        data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 40;
+    }
+
     match /savedRoutes/{routeId} {
       allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn();
@@ -79,6 +128,22 @@ service cloud.firestore {
       allow create: if isAdmin() && isValidId(examId) && isValidExamBank(request.resource.data);
       allow update: if isAdmin() && isValidId(examId) && isValidExamBank(request.resource.data) && request.resource.data.ownerUid == resource.data.ownerUid && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin() && isValidId(examId);
+    }
+
+    match /liveRooms/{roomCode} {
+      allow get: if isSignedIn() && isValidId(roomCode);
+      allow list: if isAdmin() && resource.data.ownerUid is string;
+      allow create: if isAdmin() && isValidId(roomCode) && isValidLiveRoom(request.resource.data);
+      allow update: if isAdmin() && isValidId(roomCode) && isValidLiveRoom(request.resource.data) && request.resource.data.ownerUid == resource.data.ownerUid && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin() && isValidId(roomCode);
+
+      match /submissions/{participantId} {
+        allow get: if isSignedIn() && isValidId(roomCode) && isValidId(participantId) && (resource.data.userId == request.auth.uid || isAdmin());
+        allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+        allow create: if isSignedIn() && isValidId(roomCode) && isValidId(participantId) && isValidLiveRoomSubmission(request.resource.data);
+        allow update: if isSignedIn() && isValidId(roomCode) && isValidId(participantId) && isValidLiveRoomSubmission(request.resource.data) && (resource.data.userId == request.auth.uid || isAdmin()) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isAdmin() && isValidId(roomCode) && isValidId(participantId);
+      }
     }
   }
 }

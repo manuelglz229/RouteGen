@@ -4,15 +4,21 @@ import {
   AlertTriangle,
   ArrowLeft,
   Bookmark,
-  Box,
+  Boxes,
+  CarFront,
   ChevronDown,
   ChevronRight,
   Clock,
+  Container,
+  Droplets,
   ExternalLink,
   Layers,
   Leaf,
   MapPin,
+  Maximize2,
+  Mountain,
   Navigation,
+  Package,
   PanelRightClose,
   Plane,
   Repeat,
@@ -198,9 +204,22 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
   const [detailStopsOpen, setDetailStopsOpen] = useState<boolean>(false);
   const [mapScrolledRouteId, setMapScrolledRouteId] = useState<string | null>(null);
   const [savedRouteId, setSavedRouteId] = useState<string | null>(null);
+  const [otherFilterOpen, setOtherFilterOpen] = useState<boolean>(false);
 
   const listContainerRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const otherFilterRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!otherFilterOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (otherFilterRef.current && !otherFilterRef.current.contains(e.target as Node)) {
+        setOtherFilterOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onMouseDown);
+    return () => window.removeEventListener('mousedown', onMouseDown);
+  }, [otherFilterOpen]);
 
   const allFeasibleCount = alternatives.filter((a) => a.feasible).length;
   const feasibleList = alternatives.filter(
@@ -522,7 +541,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
               </span>
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1">
-                <Box className="w-3.5 h-3.5 text-slate-500" />
+                <Package className="w-3.5 h-3.5 text-slate-500" />
                 Modalidad:{' '}
                 <strong className="text-slate-800">
                   {selectedRoute.effectiveLoadType || 'Estándar'}
@@ -1109,38 +1128,106 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
           ))}
         </div>
 
-        {/* Capacity / TEU & Load Filter Chips */}
-        <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+        {/* Capacity / TEU & Load Filter Chips + "Otros" Specialty Dropdown */}
+        <div className="flex flex-wrap items-center gap-1">
           {(
             [
-              { key: 'all', label: 'Todas cargas' },
-              { key: 'FCL', label: 'FCL' },
-              { key: 'LCL', label: 'LCL' },
-              { key: 'FTL', label: 'FTL' },
-              { key: 'LTL', label: 'LTL' },
-              { key: 'DRY_BULK', label: 'Granel Sólido' },
-              { key: 'LIQUID_BULK', label: 'Granel Líquido' },
-              { key: 'BREAKBULK', label: 'Breakbulk' },
-              { key: 'RORO', label: 'Ro-Ro' },
-              { key: 'high_teu', label: 'Buque >5k TEU' },
+              { key: 'all', label: 'Todas', Icon: Layers },
+              { key: 'FCL', label: 'FCL', Icon: Container },
+              { key: 'LCL', label: 'LCL', Icon: Boxes },
+              { key: 'FTL', label: 'FTL', Icon: Truck },
+              { key: 'LTL', label: 'LTL', Icon: Package },
+              { key: 'high_teu', label: '>5k TEU', Icon: Ship },
             ] as const
-          ).map((f) => {
-            const active = capacityFilter === f.key;
+          ).map(({ key, label, Icon }) => {
+            const active = capacityFilter === key;
             return (
               <button
-                key={f.key}
+                key={key}
                 type="button"
-                onClick={() => setCapacityFilter(f.key)}
-                className={`px-2 py-1 rounded-lg text-[10px] font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
+                onClick={() => {
+                  setCapacityFilter(key);
+                  setOtherFilterOpen(false);
+                }}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
                   active
                     ? 'bg-slate-900 border-slate-900 text-white'
                     : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
                 }`}
               >
-                {f.label}
+                <Icon className="w-3 h-3 shrink-0" />
+                <span>{label}</span>
               </button>
             );
           })}
+
+          <div className="relative" ref={otherFilterRef}>
+            {(() => {
+              const specialtyOptions = [
+                { key: 'DRY_BULK' as const, label: 'Granel Sólido', Icon: Mountain },
+                { key: 'LIQUID_BULK' as const, label: 'Granel Líquido', Icon: Droplets },
+                { key: 'BREAKBULK' as const, label: 'Breakbulk', Icon: Maximize2 },
+                { key: 'RORO' as const, label: 'Ro-Ro', Icon: CarFront },
+              ];
+              const activeSpec = specialtyOptions.find((o) => o.key === capacityFilter);
+              const SpecIcon = activeSpec ? activeSpec.Icon : Layers;
+              return (
+                <>
+                  <button
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={otherFilterOpen}
+                    onClick={() => setOtherFilterOpen((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
+                      activeSpec
+                        ? 'bg-slate-900 border-slate-900 text-white'
+                        : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                    }`}
+                  >
+                    <SpecIcon className="w-3 h-3 shrink-0" />
+                    <span>{activeSpec ? activeSpec.label : 'Otros'}</span>
+                    <ChevronDown
+                      className={`w-3 h-3 transition-transform ${
+                        otherFilterOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {otherFilterOpen && (
+                    <div
+                      role="listbox"
+                      aria-label="Filtrar cargas especiales"
+                      className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1 w-44 z-30 bg-white border border-slate-200 rounded-xl shadow-lg p-1 space-y-0.5"
+                    >
+                      {specialtyOptions.map(({ key, label, Icon }) => {
+                        const active = capacityFilter === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            onClick={() => {
+                              setCapacityFilter(key);
+                              setOtherFilterOpen(false);
+                            }}
+                            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-left transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#EFF4FF] text-[#1A4CE0]'
+                                : 'text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <Icon className="w-3.5 h-3.5 shrink-0" />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
         </div>
       </div>
 
