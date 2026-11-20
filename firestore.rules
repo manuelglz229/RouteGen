@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'manuelglz229@gmail.com') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.uid == userId;
+      allow update: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    function isValidRa2Submission(data) {
+      return data.keys().hasAll(['id', 'userId', 'studentName', 'missionId', 'missionTitle', 'scoreOutOf10', 'createdAt']) &&
+        data.userId is string && data.userId == request.auth.uid &&
+        data.studentName is string && data.studentName.size() > 0 && data.studentName.size() <= 120 &&
+        data.missionId is string && data.missionId.size() > 0 && data.missionId.size() <= 80 &&
+        data.missionTitle is string && data.missionTitle.size() > 0 && data.missionTitle.size() <= 200 &&
+        data.scoreOutOf10 is number && data.scoreOutOf10 >= 0 && data.scoreOutOf10 <= 10;
+    }
+
+    function isValidExamBank(data) {
+      return data.keys().hasAll(['id', 'title', 'ownerUid', 'examPacing', 'casesCount', 'cases', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'title', 'description', 'ownerUid', 'ownerEmail', 'examPacing', 'casesCount', 'cases', 'createdAt', 'updatedAt']) &&
+        data.id is string && isValidId(data.id) &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 400)) &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid &&
+        (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 160)) &&
+        data.examPacing in ['student_paced', 'teacher_paced'] &&
+        data.casesCount is number && data.casesCount >= 1 && data.casesCount <= 50 &&
+        data.cases is list && data.cases.size() >= 1 && data.cases.size() <= 50 && data.cases[0] is map &&
+        data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 40;
+    }
+
+    match /savedRoutes/{routeId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /ra2Submissions/{submissionId} {
+      allow get: if isSignedIn() && isValidId(submissionId) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(submissionId) && isValidRa2Submission(request.resource.data);
+      allow update: if isSignedIn() && isValidId(submissionId) && isValidRa2Submission(request.resource.data) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && isValidId(submissionId) && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /examBanks/{examId} {
+      allow get: if isAdmin() && isValidId(examId);
+      allow list: if isAdmin() && resource.data.ownerUid is string;
+      allow create: if isAdmin() && isValidId(examId) && isValidExamBank(request.resource.data);
+      allow update: if isAdmin() && isValidId(examId) && isValidExamBank(request.resource.data) && request.resource.data.ownerUid == resource.data.ownerUid && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin() && isValidId(examId);
+    }
+  }
+}

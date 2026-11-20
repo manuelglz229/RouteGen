@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-cobalt-600: #1A4CE0;
+  --color-cobalt-700: #153DB8;
+  --color-surface-field: #F3F5F8;
+  --color-canvas-bg: #F4F6FA;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle SaaS scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Surgical base-tile styling so freight polylines, AdvancedMarkers, InfoWindows & Google attribution stay 100% sharp */
+.rc-map-clean-light .gm-style > div:first-child > div:first-child img:not([src*="google4"]):not([src*="google_"]):not([alt="Google"]) {
+  filter: saturate(0.24) brightness(1.09) contrast(0.92);
+}
+
+.rc-map-silver .gm-style > div:first-child > div:first-child img:not([src*="google4"]):not([src*="google_"]):not([alt="Google"]) {
+  filter: grayscale(0.92) brightness(1.08) contrast(0.94);
+}
+
+.rc-map-terrain-soft .gm-style > div:first-child > div:first-child img:not([src*="google4"]):not([src*="google_"]):not([alt="Google"]) {
+  filter: saturate(0.45) brightness(1.05) contrast(0.96);
+}
+

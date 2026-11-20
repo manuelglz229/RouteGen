@@ -1,0 +1,96 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and forwarder role information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "company": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "forwarder", "student"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role"]
+    },
+    "SavedRoute": {
+      "title": "SavedRoute",
+      "description": "Saved favorite freight route for forwarders",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "originName": { "type": "string" },
+        "destinationName": { "type": "string" },
+        "mode": { "type": "string" },
+        "distanceKm": { "type": "number" },
+        "durationHours": { "type": "number" },
+        "estimatedCostEur": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "title", "originName", "destinationName", "mode"]
+    },
+    "Ra2Submission": {
+      "title": "Ra2Submission",
+      "description": "Student RA2 practical case submission with route design, rubric score, and justification",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentEmail": { "type": "string" },
+        "missionId": { "type": "string" },
+        "missionTitle": { "type": "string" },
+        "incoterm": { "type": "string" },
+        "totalDistanceKm": { "type": "number" },
+        "totalDurationHours": { "type": "number" },
+        "estimatedCostEur": { "type": "number" },
+        "co2Kg": { "type": "number" },
+        "scoreOutOf10": { "type": "number" },
+        "passedCriteriaCount": { "type": "number" },
+        "justificationText": { "type": "string" },
+        "legsSummary": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "studentName", "missionId", "missionTitle", "scoreOutOf10", "createdAt"]
+    },
+    "ExamBank": {
+      "title": "ExamBank",
+      "description": "Reusable multi-case practical exam created by admin via form or Excel import",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "ownerEmail": { "type": "string", "maxLength": 160 },
+        "examPacing": { "type": "string", "enum": ["student_paced", "teacher_paced"] },
+        "casesCount": { "type": "number" },
+        "cases": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "title", "ownerUid", "examPacing", "casesCount", "cases", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles collection"
+    },
+    "/savedRoutes/{routeId}": {
+      "schema": { "$ref": "#/entities/SavedRoute" },
+      "description": "Saved freight routes collection"
+    },
+    "/ra2Submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Ra2Submission" },
+      "description": "Student RA2 didactic lab submissions"
+    },
+    "/examBanks/{examId}": {
+      "schema": { "$ref": "#/entities/ExamBank" },
+      "description": "Admin practical exam banks with multi-case simulations"
+    }
+  }
+}

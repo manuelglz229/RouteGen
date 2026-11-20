@@ -1,0 +1,6 @@
+{
+  "name": "RouteCore Freight — Simulador Multimodal",
+  "description": "Plataforma profesional SaaS de simulación y comparación de rutas de transporte internacional de mercancías (carretera, ferrocarril, marítimo, aéreo y multimodal) integrada con Google Maps Platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

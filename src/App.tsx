@@ -1,0 +1,1175 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { APIProvider, useMapsLibrary } from '@vis.gl/react-google-maps';
+import {
+  Bookmark,
+  Building2,
+  Compass,
+  Download,
+  GraduationCap,
+  Loader2,
+  LogOut,
+  Menu,
+  PanelLeftOpen,
+  Route as RouteIcon,
+  Shield,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  CalculationLoader,
+  type CalculationProgressState,
+} from './components/CalculationLoader';
+import { DirectoryView } from './components/DirectoryView';
+import { FreightMap } from './components/FreightMap';
+import { MajorCorridorsView } from './components/MajorCorridorsView';
+import { AdminDashboard } from './components/AdminDashboard';
+import { Ra2LabView } from './components/Ra2LabView';
+import { resolvePlaceByTextQuery } from './components/PlaceAutocompleteInput';
+import { RouteComparator } from './components/RouteComparator';
+import { RouteFormScreen } from './components/RouteFormScreen';
+import { SavedRoutesModal } from './components/SavedRoutesModal';
+import { ForwarderDossierModal } from './components/ForwarderDossierModal';
+import {
+  auth,
+  consumeGoogleRedirectResult,
+  FirebaseAuthUiError,
+  loginWithGoogle,
+  loginWithGoogleRedirect,
+  logoutUser,
+  syncUserProfile,
+  type RouteGenUser,
+} from './utils/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import { calculateAllFreightAlternatives } from './providers/registry';
+import type {
+  CargoSpec,
+  LatLng,
+  PlacePoint,
+  RouteAlternative,
+  TransportMode,
+} from './types/logistics';
+import type { LiveRoomSnapshot } from './types/liveRoom';
+import type { Ra2IncotermCode } from './data/ra2Cases';
+
+type ActiveTab = 'simulator' | 'lab' | 'directory' | 'corridors' | 'admin';
+type SimulatorStep = 'form' | 'loading' | 'results';
+
+interface SimulatorWorkspaceProps {
+  activeTab: ActiveTab;
+  setActiveTab: (t: ActiveTab) => void;
+  alternatives: RouteAlternative[];
+  setAlternatives: (alts: RouteAlternative[]) => void;
+  origin: PlacePoint | null;
+  setOrigin: (p: PlacePoint | null) => void;
+  destination: PlacePoint | null;
+  setDestination: (p: PlacePoint | null) => void;
+  cargo: CargoSpec;
+  setCargo: (c: CargoSpec) => void;
+  pendingHubSelection: { origin: PlacePoint; destination?: PlacePoint } | null;
+  setPendingHubSelection: (p: { origin: PlacePoint; destination?: PlacePoint } | null) => void;
+  onOpenDossier: (route: RouteAlternative) => void;
+  currentUser: RouteGenUser | null;
+  pendingLiveJoin: { code: string; name: string } | null;
+  onConsumePendingLiveJoin: () => void;
+  pendingTeacherRoom: { code: string; hostSecret: string; room: LiveRoomSnapshot } | null;
+  onConsumePendingTeacherRoom: () => void;
+  onLaunchLiveRoom: (payload: { code: string; hostSecret: string; room: LiveRoomSnapshot }) => void;
+}
+
+const INITIAL_PROGRESS: CalculationProgressState = {
+  places: 'pending',
+  road: 'pending',
+  hubs: 'pending',
+  multimodal: 'pending',
+};
+
+const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
+  activeTab,
+  setActiveTab,
+  alternatives,
+  setAlternatives,
+  origin,
+  setOrigin,
+  destination,
+  setDestination,
+  cargo,
+  setCargo,
+  pendingHubSelection,
+  setPendingHubSelection,
+  onOpenDossier,
+  currentUser,
+  pendingLiveJoin,
+  onConsumePendingLiveJoin,
+  pendingTeacherRoom,
+  onConsumePendingTeacherRoom,
+  onLaunchLiveRoom,
+}) => {
+  const placesLib = useMapsLibrary('places');
+
+  const [simulatorStep, setSimulatorStep] = useState<SimulatorStep>('form');
+  const [originText, setOriginText] = useState<string>('');
+  const [destinationText, setDestinationText] = useState<string>('');
+  const [focusMode, setFocusMode] = useState<TransportMode | 'all'>('all');
+  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [highlightedLegId, setHighlightedLegId] = useState<string | null>(null);
+  const [transferFocusNonce, setTransferFocusNonce] = useState<number>(0);
+  const [mapRouteSelectNonce, setMapRouteSelectNonce] = useState<number>(0);
+  const [isCalculating, setIsCalculating] = useState<boolean>(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [comparatorOpen, setComparatorOpen] = useState<boolean>(true);
+  const [selectedIncoterm, setSelectedIncoterm] = useState<Ra2IncotermCode | null>(null);
+  const [progress, setProgress] = useState<CalculationProgressState>(INITIAL_PROGRESS);
+
+  useEffect(() => {
+    if (pendingHubSelection) {
+      setOrigin(pendingHubSelection.origin);
+      setOriginText(pendingHubSelection.origin.name);
+      if (pendingHubSelection.destination) {
+        setDestination(pendingHubSelection.destination);
+        setDestinationText(pendingHubSelection.destination.name);
+      }
+      setActiveTab('simulator');
+      setSimulatorStep('form');
+      setPendingHubSelection(null);
+    }
+  }, [pendingHubSelection, setOrigin, setDestination, setActiveTab, setPendingHubSelection]);
+
+  const handleCalculateRoutes = useCallback(async () => {
+    if (cargo.weightKg <= 0 || cargo.volumeM3 <= 0) {
+      setValidationError('El peso y volumen de la mercancía deben ser mayores que cero.');
+      return;
+    }
+
+    setValidationError(null);
+    setIsCalculating(true);
+    setSimulatorStep('loading');
+    setComparatorOpen(true);
+    setHighlightedLegId(null);
+    setProgress({
+      places: 'active',
+      road: 'pending',
+      hubs: 'pending',
+      multimodal: 'pending',
+    });
+
+    try {
+      let resolvedOrigin = origin;
+      let resolvedDestination = destination;
+
+      if (!resolvedOrigin && originText.trim().length >= 2) {
+        resolvedOrigin = await resolvePlaceByTextQuery(placesLib, originText.trim(), 'origin');
+        if (resolvedOrigin) {
+          setOrigin(resolvedOrigin);
+          setOriginText(resolvedOrigin.name);
+        }
+      }
+
+      if (!resolvedDestination && destinationText.trim().length >= 2) {
+        resolvedDestination = await resolvePlaceByTextQuery(
+          placesLib,
+          destinationText.trim(),
+          'destination'
+        );
+        if (resolvedDestination) {
+          setDestination(resolvedDestination);
+          setDestinationText(resolvedDestination.name);
+        }
+      }
+
+      if (!resolvedOrigin || !resolvedDestination) {
+        setValidationError(
+          'No se pudo ubicar el origen o el destino. Selecciona una sugerencia de la lista o escribe ciudad y país.'
+        );
+        setSimulatorStep('form');
+        setIsCalculating(false);
+        return;
+      }
+
+      setProgress({
+        places: 'done',
+        road: 'active',
+        hubs: 'active',
+        multimodal: 'pending',
+      });
+
+      const computed = await calculateAllFreightAlternatives(
+        resolvedOrigin,
+        resolvedDestination,
+        cargo,
+        (stage) => {
+          setProgress((prev) => {
+            if (stage === 'road') {
+              return { ...prev, road: 'done' };
+            }
+            if (stage === 'hubs') {
+              return { ...prev, hubs: 'done', multimodal: 'active' };
+            }
+            if (stage === 'multimodal') {
+              return { places: 'done', road: 'done', hubs: 'done', multimodal: 'done' };
+            }
+            return prev;
+          });
+        }
+      );
+
+      setAlternatives(computed);
+
+      const matching =
+        focusMode !== 'all'
+          ? computed.find((a) => a.feasible && a.mode === focusMode)
+          : undefined;
+      const firstFeasible = matching || computed.find((a) => a.feasible) || computed[0];
+      setSelectedRouteId(firstFeasible ? firstFeasible.id : null);
+      setSimulatorStep('results');
+    } catch (err) {
+      setValidationError(
+        err instanceof Error ? err.message : 'Error al calcular las rutas multimodales.'
+      );
+      setSimulatorStep('form');
+    } finally {
+      setIsCalculating(false);
+    }
+  }, [
+    origin,
+    destination,
+    originText,
+    destinationText,
+    placesLib,
+    cargo,
+    focusMode,
+    setOrigin,
+    setDestination,
+    setAlternatives,
+  ]);
+
+  const handleFocusModeChange = (mode: TransportMode | 'all') => {
+    setFocusMode(mode);
+    if (mode !== 'all') {
+      const match = alternatives.find((a) => a.mode === mode && a.feasible);
+      if (match) {
+        setSelectedRouteId(match.id);
+        setHighlightedLegId(null);
+      }
+    }
+  };
+
+  const handleRoadLegHydrated = useCallback(
+    (
+      legId: string,
+      update: { distanceKm: number; durationHours: number; pathCoordinates: LatLng[] }
+    ) => {
+      setAlternatives(
+        alternatives.map((alt) => {
+          const hasLeg = alt.legs.some((l) => l.id === legId);
+          if (!hasLeg) return alt;
+          const nextLegs = alt.legs.map((l) =>
+            l.id === legId
+              ? {
+                  ...l,
+                  distanceKm: update.distanceKm > 0 ? update.distanceKm : l.distanceKm,
+                  durationHours: update.durationHours > 0 ? update.durationHours : l.durationHours,
+                  pathCoordinates: update.pathCoordinates,
+                  provenance: 'REAL_API' as const,
+                }
+              : l
+          );
+          const totalDistanceKm = Math.round(nextLegs.reduce((s, l) => s + l.distanceKm, 0) * 10) / 10;
+          const totalDurationHours = Math.round(nextLegs.reduce((s, l) => s + l.durationHours, 0) * 10) / 10;
+          return {
+            ...alt,
+            legs: nextLegs,
+            totalDistanceKm,
+            totalDurationHours,
+          };
+        })
+      );
+    },
+    [alternatives, setAlternatives]
+  );
+
+  return (
+    <>
+      {activeTab === 'simulator' && simulatorStep === 'form' && (
+        <RouteFormScreen
+          origin={origin}
+          destination={destination}
+          originText={originText}
+          destinationText={destinationText}
+          onOriginTextChange={setOriginText}
+          onDestinationTextChange={setDestinationText}
+          onOriginChange={setOrigin}
+          onDestinationChange={setDestination}
+          cargo={cargo}
+          onCargoChange={setCargo}
+          focusMode={focusMode}
+          onFocusModeChange={handleFocusModeChange}
+          onCalculate={() => void handleCalculateRoutes()}
+          validationError={validationError}
+          hasExistingResults={alternatives.length > 0}
+          onViewExistingResults={() => setSimulatorStep('results')}
+          selectedIncoterm={selectedIncoterm}
+          onSelectIncoterm={setSelectedIncoterm}
+        />
+      )}
+
+      {activeTab === 'simulator' && simulatorStep === 'loading' && (
+        <CalculationLoader
+          originLabel={origin?.name || originText}
+          destinationLabel={destination?.name || destinationText}
+          cargo={cargo}
+          progress={progress}
+        />
+      )}
+
+      {activeTab === 'simulator' && simulatorStep === 'results' && (
+        <main className="flex-1 flex flex-col lg:flex-row lg:overflow-hidden overflow-y-auto relative">
+          <div className="order-1 lg:order-2 relative w-full min-w-0 flex-none h-[440px] sm:h-[520px] lg:flex-1 lg:h-full">
+            <FreightMap
+              origin={origin}
+              destination={destination}
+              alternatives={alternatives}
+              selectedRouteId={selectedRouteId}
+              highlightedLegId={highlightedLegId}
+              transferFocusNonce={transferFocusNonce}
+              focusMode={focusMode}
+              selectedIncoterm={selectedIncoterm}
+              onSelectIncoterm={setSelectedIncoterm}
+              onSelectRoute={(id) => {
+                setSelectedRouteId(id);
+                setHighlightedLegId(null);
+                setComparatorOpen(true);
+                setMapRouteSelectNonce((n) => n + 1);
+              }}
+              onHighlightLeg={setHighlightedLegId}
+              onFocusModeChange={handleFocusModeChange}
+              onEditRoute={() => setSimulatorStep('form')}
+              onRoadLegHydrated={handleRoadLegHydrated}
+            />
+
+            {!comparatorOpen && (
+              <button
+                type="button"
+                onClick={() => setComparatorOpen(true)}
+                className="absolute bottom-4 right-4 lg:top-4 lg:bottom-auto z-20 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 shadow-sm text-xs font-semibold text-slate-800 hover:text-[#1A4CE0] cursor-pointer"
+              >
+                <PanelLeftOpen className="w-4 h-4" />
+                Ver itinerario y rutas (
+                {
+                  alternatives.filter(
+                    (a) => a.feasible && (focusMode === 'all' || a.mode === focusMode)
+                  ).length
+                }
+                )
+              </button>
+            )}
+          </div>
+
+          {comparatorOpen && (
+            <div className="order-2 lg:order-1 w-full lg:w-[420px] xl:w-[450px] lg:h-full shrink-0 border-t lg:border-t-0 lg:border-r border-slate-200/80 lg:overflow-hidden flex flex-col bg-white">
+              <RouteComparator
+                origin={origin}
+                destination={destination}
+                cargo={cargo}
+                alternatives={alternatives}
+                focusMode={focusMode}
+                onFocusModeChange={handleFocusModeChange}
+                selectedRouteId={selectedRouteId}
+                highlightedLegId={highlightedLegId}
+                mapRouteSelectNonce={mapRouteSelectNonce}
+                onSelectRoute={setSelectedRouteId}
+                onHighlightLeg={setHighlightedLegId}
+                onSelectTransferStop={(routeId, legId) => {
+                  setSelectedRouteId(routeId);
+                  setHighlightedLegId(legId);
+                  setTransferFocusNonce((n) => n + 1);
+                }}
+                selectedIncoterm={selectedIncoterm}
+                onSelectIncoterm={setSelectedIncoterm}
+                isCalculating={isCalculating}
+                onCloseDrawer={() => setComparatorOpen(false)}
+                onEditRoute={() => setSimulatorStep('form')}
+                onOpenDossier={onOpenDossier}
+              />
+            </div>
+          )}
+        </main>
+      )}
+
+      {activeTab === 'lab' && currentUser && (
+        <Ra2LabView
+          currentUser={currentUser}
+          pendingLiveJoin={pendingLiveJoin}
+          onConsumePendingLiveJoin={onConsumePendingLiveJoin}
+          pendingTeacherRoom={pendingTeacherRoom}
+          onConsumePendingTeacherRoom={onConsumePendingTeacherRoom}
+        />
+      )}
+
+      {activeTab === 'directory' && (
+        <DirectoryView
+          onSelectRouteFromStructure={(orig, dest) =>
+            setPendingHubSelection({ origin: orig, destination: dest })
+          }
+        />
+      )}
+
+      {activeTab === 'corridors' && (
+        <MajorCorridorsView
+          onSimulateCorridor={(orig, dest) =>
+            setPendingHubSelection({ origin: orig, destination: dest })
+          }
+        />
+      )}
+
+      {activeTab === 'admin' && currentUser && (
+        <AdminDashboard currentUser={currentUser} onLaunchLiveRoom={onLaunchLiveRoom} />
+      )}
+    </>
+  );
+};
+
+export default function App() {
+  const [apiKey, setApiKey] = useState<string>(
+    () => (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || ''
+  );
+  const [bootstrapping, setBootstrapping] = useState<boolean>(!apiKey);
+  const [quotaExceeded, setQuotaExceeded] = useState<boolean>(false);
+
+  const [currentUser, setCurrentUser] = useState<RouteGenUser | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+
+  const [initialRoomParam] = useState<string>(() => {
+    try {
+      return (new URLSearchParams(window.location.search).get('room') || '')
+        .trim()
+        .toUpperCase();
+    } catch {
+      return '';
+    }
+  });
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
+    initialRoomParam ? 'lab' : 'simulator'
+  );
+  const [origin, setOrigin] = useState<PlacePoint | null>(null);
+  const [destination, setDestination] = useState<PlacePoint | null>(null);
+  const [pendingHubSelection, setPendingHubSelection] = useState<{
+    origin: PlacePoint;
+    destination?: PlacePoint;
+  } | null>(null);
+  const [pendingLiveJoin, setPendingLiveJoin] = useState<{
+    code: string;
+    name: string;
+  } | null>(null);
+  const [pendingTeacherRoom, setPendingTeacherRoom] = useState<{
+    code: string;
+    hostSecret: string;
+    room: LiveRoomSnapshot;
+  } | null>(null);
+  const [kahootOpen, setKahootOpen] = useState<boolean>(() => Boolean(initialRoomParam));
+  const [kahootCode, setKahootCode] = useState<string>(() => initialRoomParam);
+  const [kahootName, setKahootName] = useState<string>('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [googleSigningIn, setGoogleSigningIn] = useState<boolean>(false);
+  const [showRedirectFallback, setShowRedirectFallback] = useState<boolean>(false);
+  const [alternatives, setAlternatives] = useState<RouteAlternative[]>([]);
+  const [cargo, setCargo] = useState<CargoSpec>({
+    routeName: 'Corredor Internacional',
+    departureDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    cargoType: 'general',
+    loadType: 'auto',
+    weightKg: 14500,
+    volumeM3: 32,
+    avoidTolls: false,
+    avoidHighways: false,
+    allowFerries: true,
+    truckProfile: true,
+  });
+
+  const [savedRoutesModalOpen, setSavedRoutesModalOpen] = useState<boolean>(false);
+  const [dossierModalOpen, setDossierModalOpen] = useState<boolean>(false);
+  const [activeDossierRoute, setActiveDossierRoute] = useState<RouteAlternative | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    let active = true;
+    consumeGoogleRedirectResult()
+      .then((user) => {
+        if (!active || !user) return;
+        setCurrentUser(user);
+        if (initialRoomParam) {
+          setPendingLiveJoin({
+            code: initialRoomParam,
+            name: user.displayName || 'Alumno',
+          });
+          setActiveTab('lab');
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLoginError(
+          err instanceof Error ? err.message : 'No se pudo completar el acceso con Google.'
+        );
+      });
+
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (!active) return;
+      if (fbUser) {
+        const profile = await syncUserProfile(fbUser);
+        if (!active) return;
+        setCurrentUser(profile);
+        if (initialRoomParam) {
+          setPendingLiveJoin((prev) =>
+            prev ?? {
+              code: initialRoomParam,
+              name: profile.displayName || 'Alumno',
+            }
+          );
+          setActiveTab('lab');
+        }
+      }
+      setAuthLoading(false);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [initialRoomParam]);
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
+
+  useEffect(() => {
+    if (apiKey) {
+      setBootstrapping(false);
+      return;
+    }
+    fetch('/api/maps/bootstrap')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.apiKey) {
+          setApiKey(String(data.apiKey));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setBootstrapping(false));
+  }, [apiKey]);
+
+  const handleGoogleLogin = async () => {
+    if (googleSigningIn) return;
+    setLoginError(null);
+    setShowRedirectFallback(false);
+    setGoogleSigningIn(true);
+    try {
+      const user = await loginWithGoogle();
+      setCurrentUser(user);
+      if (initialRoomParam) {
+        setPendingLiveJoin({
+          code: initialRoomParam,
+          name: user.displayName || 'Alumno',
+        });
+        setActiveTab('lab');
+      }
+    } catch (err) {
+      const code = err instanceof FirebaseAuthUiError ? err.code : '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        setShowRedirectFallback(true);
+      }
+      setLoginError(
+        err instanceof Error ? err.message : 'Error al iniciar sesión con Google.'
+      );
+    } finally {
+      setGoogleSigningIn(false);
+    }
+  };
+
+  const handleGoogleRedirectFallback = async () => {
+    setLoginError(null);
+    setGoogleSigningIn(true);
+    try {
+      await loginWithGoogleRedirect();
+    } catch (err) {
+      setGoogleSigningIn(false);
+      setLoginError(
+        err instanceof Error ? err.message : 'No se pudo iniciar la redirección de Google.'
+      );
+    }
+  };
+
+  const handleGuestLogin = () => {
+    setLoginError(null);
+    const guest: RouteGenUser = {
+      uid: `guest-${Date.now()}`,
+      email: 'invitado@routgen.local',
+      displayName: 'Invitado Temporal',
+      company: 'Operador Logístico Temporal',
+      role: 'forwarder',
+    };
+    setCurrentUser(guest);
+  };
+
+  const handleKahootGateJoin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = kahootCode.trim().toUpperCase();
+    const cleanName = kahootName.trim();
+    if (cleanCode.length < 4) {
+      setLoginError('Introduce el código de sala que te ha dado el profesor.');
+      return;
+    }
+    if (cleanName.length < 2) {
+      setLoginError('Escribe tu nombre para aparecer en la clasificación de la clase.');
+      return;
+    }
+    setLoginError(null);
+    const guest: RouteGenUser = {
+      uid: `guest-${Date.now()}`,
+      email: 'clase@routgen.local',
+      displayName: cleanName,
+      company: `Sala ${cleanCode}`,
+      role: 'forwarder',
+    };
+    setPendingLiveJoin({ code: cleanCode, name: cleanName });
+    setActiveTab('lab');
+    setCurrentUser(guest);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+    } catch {}
+    setPendingLiveJoin(null);
+    setCurrentUser(null);
+  };
+
+  const handleExportJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      user: currentUser,
+      origin,
+      destination,
+      cargo,
+      alternatives,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `routgen-expedicion-${cargo.departureDate || 'freight'}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleLoadSavedRoute = (loadedOrigin: PlacePoint, loadedDestination: PlacePoint, loadedCargo: CargoSpec) => {
+    setOrigin(loadedOrigin);
+    setDestination(loadedDestination);
+    if (loadedCargo) setCargo(loadedCargo);
+    setActiveTab('simulator');
+  };
+
+  const handleOpenDossier = (route: RouteAlternative) => {
+    setActiveDossierRoute(route);
+    setDossierModalOpen(true);
+  };
+
+  if (authLoading) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center bg-[#F4F6FA] text-slate-700">
+        <div className="flex items-center gap-3 text-sm font-semibold">
+          <Loader2 className="w-6 h-6 text-[#1A4CE0] animate-spin" />
+          <span>Verificando credenciales de RouteGen...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Login Gate: Google Auth, Kahoot Room Code + Name, or Temporary Guest
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0F172A] p-4 text-white">
+        <div className="bg-white/98 text-slate-900 rounded-3xl shadow-2xl border border-white/20 p-7 sm:p-8 max-w-md w-full space-y-5 text-center backdrop-blur-xl">
+          <div className="w-14 h-14 rounded-2xl bg-[#1A4CE0] text-white flex items-center justify-center mx-auto shadow-lg shadow-blue-500/30">
+            <RouteIcon className="w-7 h-7" />
+          </div>
+
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-black tracking-tight text-slate-900">RouteGen Freight</h1>
+            <p className="text-xs text-slate-500">
+              Plataforma Docente y Operativa de Simulación Logística
+            </p>
+          </div>
+
+          <div className="space-y-3 pt-1">
+            {kahootOpen ? (
+              <form
+                onSubmit={handleKahootGateJoin}
+                className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#1A4CE0]/30 space-y-3 text-left"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-slate-900">
+                    Entrar a Sala en Vivo (Modo Clase)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKahootOpen(false);
+                      setLoginError(null);
+                    }}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Código de sala
+                  </label>
+                  <input
+                    type="text"
+                    value={kahootCode}
+                    onChange={(e) => setKahootCode(e.target.value.toUpperCase())}
+                    maxLength={8}
+                    placeholder="EJ. K7M4P2"
+                    className="w-full h-11 px-3 rounded-xl bg-white border border-slate-200 text-center text-base font-black font-mono tracking-[0.2em] uppercase text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Tu nombre y apellidos
+                  </label>
+                  <input
+                    type="text"
+                    value={kahootName}
+                    onChange={(e) => setKahootName(e.target.value)}
+                    maxLength={48}
+                    placeholder="Ej. Carlos Pérez"
+                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+                >
+                  Entrar directamente al reto
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setKahootOpen(true);
+                  setLoginError(null);
+                }}
+                className="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
+              >
+                <GraduationCap className="w-4 h-4" />
+                <span>Tengo código de clase (Entrar sin cuenta)</span>
+              </button>
+            )}
+
+            <div className="relative flex py-0.5 items-center">
+              <div className="flex-grow border-t border-slate-200"></div>
+              <span className="flex-shrink mx-3 text-[11px] text-slate-400 font-medium">o bien</span>
+              <div className="flex-grow border-t border-slate-200"></div>
+            </div>
+
+            <button
+              type="button"
+              disabled={googleSigningIn}
+              onClick={() => void handleGoogleLogin()}
+              className="w-full py-3.5 px-5 rounded-2xl bg-[#1A4CE0] hover:bg-[#153DB8] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-2.5 shadow-lg shadow-blue-600/20 transition-all cursor-pointer disabled:cursor-wait"
+            >
+              {googleSigningIn ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M12.24 10.28V14h5.45c-.24 1.46-1.65 4.28-5.45 4.28-3.28 0-5.96-2.72-5.96-6s2.68-6 5.96-6c1.87 0 3.12.79 3.84 1.47l2.64-2.54C17.15 3.99 14.88 3 12.24 3 7.02 3 2.78 7.24 2.78 12.46s4.24 9.46 9.46 9.46c5.46 0 9.08-3.84 9.08-9.24 0-.64-.07-1.12-.18-1.64h-8.9z" />
+                </svg>
+              )}
+              <span>
+                {googleSigningIn
+                  ? 'Conectando con Google...'
+                  : 'Iniciar sesión con Google (Cuenta Real)'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleGuestLogin}
+              className="w-full py-3 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-slate-500" />
+              <span>Entrar como invitado temporal (práctica libre)</span>
+            </button>
+          </div>
+
+          {loginError && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 text-left space-y-2">
+              <p>{loginError}</p>
+              {showRedirectFallback && (
+                <button
+                  type="button"
+                  onClick={() => void handleGoogleRedirectFallback()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer"
+                >
+                  <span>Reintentar con redirección de Google</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          <p className="text-[10px] text-slate-400">
+            Administrador principal configurado para <code className="font-mono text-slate-600">manuelglz229@gmail.com</code>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen lg:h-screen w-full flex flex-col bg-[#F4F6FA] text-slate-900 lg:overflow-hidden">
+      {quotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <span>
+            Google Maps Platform quota reached. Visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions.
+          </span>
+        </div>
+      )}
+
+      <header className="h-14 shrink-0 bg-white border-b border-slate-200/80 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-6 z-30">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Abrir menú de navegación"
+            aria-expanded={sidebarOpen}
+            className="w-10 h-10 -ml-1 rounded-xl text-slate-700 hover:bg-slate-100 hover:text-[#1A4CE0] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              setActiveTab('simulator');
+            }}
+            className="inline-flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+          >
+            <span className="w-7 h-7 rounded-xl bg-[#1A4CE0] text-white flex items-center justify-center shrink-0">
+              <RouteIcon className="w-4 h-4" />
+            </span>
+            <span className="hidden sm:inline">RouteGen Freight</span>
+          </a>
+        </div>
+
+        {/* Primary Mode Tabs: Only Simulador & Práctica in the top bar */}
+        <nav
+          aria-label="Modos principales"
+          className="flex items-center gap-1 p-1 rounded-xl bg-[#F3F5F8] border border-slate-200/70 shrink-0"
+        >
+          {(
+            [
+              { id: 'simulator' as const, label: 'Simulador' },
+              { id: 'lab' as const, label: 'Práctica' },
+            ]
+          ).map((item) => {
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`whitespace-nowrap shrink-0 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-white text-[#1A4CE0] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {currentUser.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('admin')}
+              className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold whitespace-nowrap cursor-pointer"
+            >
+              ADMIN
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setSavedRoutesModalOpen(true)}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+            title="Ver rutas guardadas"
+          >
+            <Bookmark className="w-3.5 h-3.5 text-[#1A4CE0]" />
+            <span className="hidden md:inline">Favoritas</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportJson}
+            disabled={alternatives.length === 0}
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] disabled:bg-slate-100 disabled:text-slate-400 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Exportar JSON</span>
+          </button>
+
+          <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
+            <div className="text-right hidden lg:block leading-tight">
+              <div className="text-xs font-bold text-slate-900">{currentUser.displayName}</div>
+              <div className="text-[10px] text-slate-500">{currentUser.company}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+              title="Cerrar sesión"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Collapsible Navigation Sidebar Drawer */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Menú de navegación">
+          <div
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] transition-opacity"
+            onClick={() => setSidebarOpen(false)}
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-white border-r border-slate-200 shadow-2xl flex flex-col">
+            <div className="h-14 px-4 border-b border-slate-200/80 flex items-center justify-between shrink-0">
+              <div className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 whitespace-nowrap">
+                <span className="w-7 h-7 rounded-xl bg-[#1A4CE0] text-white flex items-center justify-center">
+                  <RouteIcon className="w-4 h-4" />
+                </span>
+                <span>RouteGen Freight</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Cerrar menú"
+                className="w-9 h-9 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-5">
+              <div className="space-y-1">
+                <div className="px-3 py-1 text-[11px] font-semibold text-slate-400">
+                  Espacios principales
+                </div>
+                {(
+                  [
+                    { id: 'simulator' as const, label: 'Simulador de Rutas', Icon: RouteIcon },
+                    { id: 'lab' as const, label: 'Práctica (Casos)', Icon: GraduationCap },
+                  ]
+                ).map(({ id, label, Icon }) => {
+                  const active = activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(id);
+                        setSidebarOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#EFF4FF] text-[#1A4CE0]'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-1 pt-2 border-t border-slate-100">
+                <div className="px-3 py-1 text-[11px] font-semibold text-slate-400">
+                  Red mundial y guías
+                </div>
+                {(
+                  [
+                    { id: 'directory' as const, label: 'Estructuras Logísticas', Icon: Building2 },
+                    { id: 'corridors' as const, label: 'Rutas Principales', Icon: Compass },
+                    ...(currentUser.role === 'admin'
+                      ? [{ id: 'admin' as const, label: 'Panel Admin', Icon: Shield }]
+                      : []),
+                  ]
+                ).map(({ id, label, Icon }) => {
+                  const active = activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(id);
+                        setSidebarOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#EFF4FF] text-[#1A4CE0]'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-1 pt-2 border-t border-slate-100">
+                <div className="px-3 py-1 text-[11px] font-semibold text-slate-400">
+                  Herramientas
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    setSavedRoutesModalOpen(true);
+                  }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Bookmark className="w-4 h-4 text-[#1A4CE0] shrink-0" />
+                  <span>Rutas Favoritas</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={alternatives.length === 0}
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    handleExportJson();
+                  }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                >
+                  <Download className="w-4 h-4 text-slate-500 shrink-0" />
+                  <span>Exportar JSON</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-slate-200/80 bg-[#F8FAFC] flex items-center justify-between gap-2 shrink-0">
+              <div className="min-w-0 leading-tight">
+                <div className="text-xs font-bold text-slate-900 truncate">
+                  {currentUser.displayName}
+                </div>
+                <div className="text-[11px] text-slate-500 truncate">{currentUser.company}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSidebarOpen(false);
+                  void handleLogout();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Salir</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {bootstrapping ? (
+        <div className="flex-1 flex items-center justify-center">
+          <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600">
+            <Loader2 className="w-5 h-5 text-[#1A4CE0] animate-spin" />
+            <span>Inicializando Google Maps Platform...</span>
+          </div>
+        </div>
+      ) : !apiKey ? (
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-md text-center space-y-2">
+            <h2 className="text-base font-semibold text-slate-900">
+              Clave de Google Maps Platform no detectada
+            </h2>
+            <p className="text-xs text-slate-600">
+              Configura la clave de API desde el panel de Google Maps en AI Studio o define{' '}
+              <code className="font-mono">VITE_GOOGLE_MAPS_API_KEY</code> en el entorno del servidor.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <APIProvider apiKey={apiKey} libraries={['places', 'routes']} language="es" region="ES">
+          <SimulatorWorkspace
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            alternatives={alternatives}
+            setAlternatives={setAlternatives}
+            origin={origin}
+            setOrigin={setOrigin}
+            destination={destination}
+            setDestination={setDestination}
+            cargo={cargo}
+            setCargo={setCargo}
+            pendingHubSelection={pendingHubSelection}
+            setPendingHubSelection={setPendingHubSelection}
+            onOpenDossier={handleOpenDossier}
+            currentUser={currentUser}
+            pendingLiveJoin={pendingLiveJoin}
+            onConsumePendingLiveJoin={() => setPendingLiveJoin(null)}
+            pendingTeacherRoom={pendingTeacherRoom}
+            onConsumePendingTeacherRoom={() => setPendingTeacherRoom(null)}
+            onLaunchLiveRoom={(payload) => {
+              setPendingTeacherRoom(payload);
+              setActiveTab('lab');
+            }}
+          />
+        </APIProvider>
+      )}
+
+      <SavedRoutesModal
+        open={savedRoutesModalOpen}
+        onClose={() => setSavedRoutesModalOpen(false)}
+        onLoadRoute={handleLoadSavedRoute}
+      />
+      <ForwarderDossierModal
+        open={dossierModalOpen}
+        onClose={() => setDossierModalOpen(false)}
+        route={activeDossierRoute}
+        origin={origin}
+        destination={destination}
+        cargo={cargo}
+      />
+    </div>
+  );
+}
