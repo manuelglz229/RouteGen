@@ -1,5 +1,6 @@
 import {
   INCOTERM_BREAKDOWNS,
+  RA2_INCOTERMS,
   SEA_ONLY_INCOTERMS,
   type IncotermParty,
   type LabMode,
@@ -7,7 +8,418 @@ import {
   type Ra2IncotermCode,
   type Ra2LegInput,
 } from '../data/ra2Cases';
-import type { PlacePoint, RouteAlternative, RouteLeg } from '../types/logistics';
+import type {
+  PlacePoint,
+  RouteAlternative,
+  RouteLeg,
+  ShipmentLoadType,
+  TransportMode,
+} from '../types/logistics';
+
+export interface SimulatorIncotermEligibilityItem {
+  code: Ra2IncotermCode;
+  allowed: boolean;
+  reason?: string;
+  expertTip?: string;
+}
+
+export interface SimulatorIncotermEligibilitySummary {
+  byCode: Record<Ra2IncotermCode, SimulatorIncotermEligibilityItem>;
+  blockedItems: Array<{ code: Ra2IncotermCode; reason: string }>;
+  activeTip: string | null;
+  recommendedHint: string;
+  isInternational: boolean;
+  hasMaritimeSupport: boolean;
+}
+
+const EU_CUSTOMS_UNION_CODES = new Set([
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR',
+  'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL',
+  'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
+]);
+
+function inferCountryToken(point?: PlacePoint | null): string | null {
+  if (!point) return null;
+  if (point.countryCode && point.countryCode.trim().length >= 2) {
+    return point.countryCode.trim().toUpperCase();
+  }
+  const addr = (point.formattedAddress || point.name || '').trim();
+  if (!addr) return null;
+  const parts = addr
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return null;
+  const last = parts[parts.length - 1]
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  // EU-27 aliases
+  if (/^(spain|espana|es)$/.test(last)) return 'ES';
+  if (/^(netherlands|the netherlands|paises bajos|holanda|nl)$/.test(last)) return 'NL';
+  if (/^(germany|alemania|de|deutschland)$/.test(last)) return 'DE';
+  if (/^(france|francia|fr)$/.test(last)) return 'FR';
+  if (/^(italy|italia|it)$/.test(last)) return 'IT';
+  if (/^(portugal|pt)$/.test(last)) return 'PT';
+  if (/^(belgium|belgica|belgie|belgique|be)$/.test(last)) return 'BE';
+  if (/^(poland|polonia|polska|pl)$/.test(last)) return 'PL';
+  if (/^(austria|at|osterreich)$/.test(last)) return 'AT';
+  if (/^(czechia|czech republic|chequia|republica checa|cz)$/.test(last)) return 'CZ';
+  if (/^(sweden|suecia|sverige|se)$/.test(last)) return 'SE';
+  if (/^(denmark|dinamarca|danmark|dk)$/.test(last)) return 'DK';
+  if (/^(finland|finlandia|suomi|fi)$/.test(last)) return 'FI';
+  if (/^(ireland|irlanda|eire|ie)$/.test(last)) return 'IE';
+  if (/^(greece|grecia|hellas|gr|el)$/.test(last)) return 'GR';
+  if (/^(hungary|hungria|magyarorszag|hu)$/.test(last)) return 'HU';
+  if (/^(romania|rumania|ro)$/.test(last)) return 'RO';
+  if (/^(bulgaria|bg)$/.test(last)) return 'BG';
+  if (/^(croatia|croacia|hrvatska|hr)$/.test(last)) return 'HR';
+  if (/^(slovakia|eslovaquia|slovensko|sk)$/.test(last)) return 'SK';
+  if (/^(slovenia|eslovenia|slovenija|si)$/.test(last)) return 'SI';
+  if (/^(lithuania|lituania|lietuva|lt)$/.test(last)) return 'LT';
+  if (/^(latvia|letonia|latvija|lv)$/.test(last)) return 'LV';
+  if (/^(estonia|eesti|ee)$/.test(last)) return 'EE';
+  if (/^(luxembourg|luxemburgo|lu)$/.test(last)) return 'LU';
+  if (/^(malta|mt)$/.test(last)) return 'MT';
+  if (/^(cyprus|chipre|cy)$/.test(last)) return 'CY';
+
+  // Non-EU European & global key markets (require DUA customs clearance vs EU)
+  if (/^(united kingdom|uk|reino unido|great britain|england|scotland|gb)$/.test(last)) return 'GB';
+  if (/^(switzerland|suiza|schweiz|suisse|ch)$/.test(last)) return 'CH';
+  if (/^(norway|noruega|norge|no)$/.test(last)) return 'NO';
+  if (/^(morocco|marruecos|maroc|ma)$/.test(last)) return 'MA';
+  if (/^(turkey|turquia|turkiye|tr)$/.test(last)) return 'TR';
+  if (/^(united states|usa|ee\.?\s*uu\.?|estados unidos|us)$/.test(last)) return 'US';
+  if (/^(canada|ca)$/.test(last)) return 'CA';
+  if (/^(mexico|mejico|mx)$/.test(last)) return 'MX';
+  if (/^(china|cn)$/.test(last)) return 'CN';
+  if (/^(japan|japon|jp)$/.test(last)) return 'JP';
+  if (/^(south korea|corea del sur|kr)$/.test(last)) return 'KR';
+  if (/^(singapore|singapur|sg)$/.test(last)) return 'SG';
+  if (/^(brazil|brasil|br)$/.test(last)) return 'BR';
+  if (/^(argentina|ar)$/.test(last)) return 'AR';
+  if (/^(chile|cl)$/.test(last)) return 'CL';
+  if (/^(colombia|co)$/.test(last)) return 'CO';
+  if (/^(india|in)$/.test(last)) return 'IN';
+  if (/^(united arab emirates|emiratos arabes unidos|uae|ae)$/.test(last)) return 'AE';
+
+  return last.toUpperCase();
+}
+
+function isSpecialCustomsExclave(point?: PlacePoint | null): boolean {
+  if (!point) return false;
+  const text = `${point.name || ''} ${point.formattedAddress || ''}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return /\b(canarias|canary islands|tenerife|gran canaria|las palmas|lanzarote|fuerteventura|la palma|ceuta|melilla|campione|livigno|helgoland)\b/.test(
+    text
+  );
+}
+
+function haversineStraightKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const x =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((a.lat * Math.PI) / 180) *
+      Math.cos((b.lat * Math.PI) / 180) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+
+export function evaluateSimulatorIncotermEligibility(params: {
+  origin?: PlacePoint | null;
+  destination?: PlacePoint | null;
+  loadType?: ShipmentLoadType;
+  focusMode?: TransportMode | 'all';
+  route?: RouteAlternative | null;
+  routes?: RouteAlternative[];
+  selectedIncoterm?: Ra2IncotermCode | null;
+}): SimulatorIncotermEligibilitySummary {
+  const {
+    origin,
+    destination,
+    loadType = 'auto',
+    focusMode = 'all',
+    route,
+    routes,
+    selectedIncoterm,
+  } = params;
+
+  const origCountry = inferCountryToken(origin);
+  const destCountry = inferCountryToken(destination);
+  const hasBothEndpoints = Boolean(origin && destination);
+  const directKm =
+    origin && destination ? haversineStraightKm(origin.location, destination.location) : 0;
+
+  const origExclave = isSpecialCustomsExclave(origin);
+  const destExclave = isSpecialCustomsExclave(destination);
+
+  const isInternational = hasBothEndpoints
+    ? origCountry && destCountry
+      ? origCountry !== destCountry
+      : directKm > 1050
+    : loadType === 'FCL' || loadType === 'LCL' || loadType === 'AIR_EXPRESS';
+
+  const sameDomesticNoCustoms = Boolean(
+    hasBothEndpoints &&
+      origCountry &&
+      destCountry &&
+      origCountry === destCountry &&
+      origExclave === destExclave
+  );
+
+  const isIntraEuCustomsUnion = Boolean(
+    hasBothEndpoints &&
+      origCountry &&
+      destCountry &&
+      origCountry !== destCountry &&
+      EU_CUSTOMS_UNION_CODES.has(origCountry) &&
+      EU_CUSTOMS_UNION_CODES.has(destCountry) &&
+      !origExclave &&
+      !destExclave
+  );
+
+  const isDomesticKnown = sameDomesticNoCustoms;
+
+  // Outside same country OR crossing outside EU-27 Customs Union (or fiscal exclaves like Canarias/Ceuta/Melilla) => customs export DUA applies
+  const crossesCustomsBorder = hasBothEndpoints
+    ? origCountry && destCountry
+      ? !sameDomesticNoCustoms && !isIntraEuCustomsUnion
+      : directKm > 1400
+    : loadType === 'FCL' || loadType === 'LCL' || loadType === 'AIR_EXPRESS';
+
+  const feasibleRoutes = (routes || []).filter((r) => r.feasible);
+  const hasComputedRoutes = feasibleRoutes.length > 0;
+  const anyMaritimeRouteAvailable = feasibleRoutes.some(
+    (r) =>
+      r.mode !== 'air' &&
+      !r.legs.some((l) => l.mode === 'air') &&
+      r.legs.some((l) => l.mode === 'sea')
+  );
+  const anyDirectRoadRouteAvailable = feasibleRoutes.some(
+    (r) => r.mode === 'road' && r.legs.every((l) => l.mode === 'road')
+  );
+
+  const effectiveLoad = route?.effectiveLoadType || loadType;
+  const routeHasSeaLeg = route
+    ? route.mode !== 'air' &&
+      !route.legs.some((l) => l.mode === 'air') &&
+      route.legs.some((l) => l.mode === 'sea')
+    : false;
+
+  // Sea-only Incoterms (FAS, FOB, CFR, CIF) require maritime/waterway leg or compatible maritime setup
+  let hasMaritimeSupport = true;
+  if (loadType === 'FTL' || loadType === 'LTL' || loadType === 'AIR_EXPRESS') {
+    hasMaritimeSupport = false;
+  } else if (focusMode === 'road' || focusMode === 'rail' || focusMode === 'air') {
+    hasMaritimeSupport = false;
+  } else if (hasComputedRoutes) {
+    hasMaritimeSupport = anyMaritimeRouteAvailable;
+  } else if (route) {
+    hasMaritimeSupport = routeHasSeaLeg;
+  }
+
+  const isContainerizedSea = effectiveLoad === 'FCL' || effectiveLoad === 'LCL';
+  const isBulkOrBreakbulk =
+    effectiveLoad === 'DRY_BULK' ||
+    effectiveLoad === 'LIQUID_BULK' ||
+    effectiveLoad === 'BREAKBULK';
+  const isRoro = effectiveLoad === 'RORO';
+
+  const byCode = {} as Record<Ra2IncotermCode, SimulatorIncotermEligibilityItem>;
+  const blockedItems: Array<{ code: Ra2IncotermCode; reason: string }> = [];
+
+  for (const inc of RA2_INCOTERMS) {
+    const code = inc.code;
+    let allowed = true;
+    let reason: string | undefined;
+    let expertTip: string | undefined;
+
+    if (SEA_ONLY_INCOTERMS.includes(code)) {
+      if (!hasMaritimeSupport) {
+        allowed = false;
+        if (route) {
+          reason = `${code} es exclusivo de transporte marítimo/fluvial y esta ruta no incluye barco (usa FCA, CPT, CIP o DAP).`;
+        } else if (loadType === 'AIR_EXPRESS') {
+          reason = `${code} no es válido para carga aérea Express (usa FCA, CPT o CIP).`;
+        } else if (loadType === 'FTL' || loadType === 'LTL') {
+          reason = `${code} es solo marítimo y no aplica a camión FTL/LTL (usa FCA, CPT, CIP o DAP).`;
+        } else {
+          reason = `${code} requiere vía marítima o fluvial; incompatible con modo ${focusMode}.`;
+        }
+      } else if (code === 'FAS' && (isContainerizedSea || isRoro)) {
+        allowed = false;
+        reason = isRoro
+          ? 'FAS no encaja en carga rodada Ro-Ro: el vehículo embarca directamente por rampa (usa FCA o FOB).'
+          : 'FAS no procede para contenedores (FCL/LCL): el contenedor se entrega en terminal antes de embarcar (usa FCA o FOB).';
+      } else if (isBulkOrBreakbulk) {
+        expertTip = `${code} encaja plenamente en graneles o Breakbulk (mercancía no contenerizada entregada al costado o a bordo del buque).`;
+      } else if (isContainerizedSea && (code === 'FOB' || code === 'CFR' || code === 'CIF')) {
+        expertTip = `Criterio ICC 2020: Para contenedor (${effectiveLoad}) entregado en terminal portuaria, la Cámara de Comercio Internacional recomienda FCA, CPT o CIP en lugar de ${code}.`;
+      }
+    } else if (code === 'EXW') {
+      if (crossesCustomsBorder) {
+        allowed = false;
+        if (origCountry === 'ES' && destCountry === 'ES' && origExclave !== destExclave) {
+          reason =
+            'EXW no procede entre Península/Baleares y Canarias, Ceuta o Melilla: existe frontera fiscal/aduanera (DUA de exportación). Usa FCA.';
+        } else {
+          reason =
+            'EXW no tiene sentido fuera de la Unión Aduanera (ej. fuera de la UE-27, Reino Unido, Suiza, Noruega, Marruecos o intercontinental): obliga al comprador extranjero a tramitar el DUA de exportación en origen. Usa FCA.';
+        }
+      } else if (loadType === 'FCL' || loadType === 'LCL' || loadType === 'AIR_EXPRESS') {
+        allowed = false;
+        reason = `EXW no es operativo en carga ${
+          loadType === 'AIR_EXPRESS' ? 'aérea' : 'contenerizada (' + loadType + ')'
+        } entregada a terminal/transitario. Usa FCA.`;
+      } else if (focusMode === 'sea' || focusMode === 'air' || focusMode === 'rail') {
+        allowed = false;
+        reason = `EXW no procede al priorizar transporte ${
+          focusMode === 'sea' ? 'marítimo' : focusMode === 'air' ? 'aéreo' : 'ferroviario'
+        }: usa FCA.`;
+      } else if (hasComputedRoutes && !anyDirectRoadRouteAvailable) {
+        allowed = false;
+        reason =
+          'EXW requiere recogida directa por carretera sin tramo marítimo/aéreo/ferroviario; este corredor no dispone de carretera directa viable (usa FCA).';
+      } else if (!hasComputedRoutes && route && route.mode !== 'road') {
+        allowed = false;
+        reason =
+          'EXW solo encaja en recogida directa por carretera en almacén dentro de la misma unión aduanera; en rutas marítimas, ferroviarias o aéreas usa FCA.';
+      } else if (isIntraEuCustomsUnion) {
+        expertTip =
+          'EXW válido dentro de la Unión Aduanera UE-27 (libre circulación sin aduanas ni DUA de exportación). Precaución: la carga al camión en tu muelle corre a riesgo/coste del comprador; si cargas tú, conviene más FCA.';
+      } else {
+        expertTip =
+          'EXW viable dentro del mismo territorio aduanero (sin aduana de exportación). El comprador asume riesgo y carga sobre vehículo en tu almacén.';
+      }
+    } else if (code === 'DDP') {
+      if (isDomesticKnown || isIntraEuCustomsUnion) {
+        expertTip = isIntraEuCustomsUnion
+          ? 'En envíos intracomunitarios UE-27 (sin aranceles ni DUA), DDP equivale operativamente a DAP.'
+          : 'En envío nacional (sin aduana de importación), DDP equivale operativamente a DAP.';
+      } else if (crossesCustomsBorder) {
+        expertTip =
+          'DDP exige que el vendedor despache de importación y liquide aranceles/IVA en el país de destino.';
+      }
+    }
+
+    byCode[code] = { code, allowed, reason, expertTip };
+    if (!allowed && reason) {
+      blockedItems.push({ code, reason });
+    }
+  }
+
+  const activeTip =
+    selectedIncoterm && byCode[selectedIncoterm]
+      ? byCode[selectedIncoterm].reason || byCode[selectedIncoterm].expertTip || null
+      : null;
+
+  const recommendedHint = !hasMaritimeSupport
+    ? loadType === 'AIR_EXPRESS' || focusMode === 'air'
+      ? 'Recomendados en carga aérea: FCA, CPT o CIP.'
+      : !crossesCustomsBorder
+        ? isIntraEuCustomsUnion
+          ? 'Unión Aduanera UE-27 (sin DUA): válidos FCA, CPT, CIP, DAP, DPU, DDP y EXW (en recogida directa en fábrica).'
+          : 'Transporte nacional (sin frontera aduanera): válidos FCA, CPT, DAP, DPU y EXW.'
+        : 'Exportación fuera de la Unión Aduanera (con DUA): recomendados FCA, CPT, CIP o DAP (EXW bloqueado).'
+    : isBulkOrBreakbulk
+      ? 'En graneles / Breakbulk marítimo: FAS, FOB, CFR y CIF son plenamente operativos junto con FCA/CPT/CIP.'
+      : isContainerizedSea
+        ? 'Recomendados ICC para contenedor (FCL/LCL): FCA, CPT, CIP o DAP (FOB/CFR/CIF disponibles, FAS bloqueado).'
+        : 'En ruta marítima internacional: FCA, FOB, CFR, CIF, CPT, CIP o DAP.';
+
+  return {
+    byCode,
+    blockedItems,
+    activeTip,
+    recommendedHint,
+    isInternational,
+    hasMaritimeSupport,
+  };
+}
+
+export function isRouteCompatibleWithIncoterm(
+  alt: RouteAlternative,
+  incoterm: Ra2IncotermCode | null | undefined
+): { compatible: boolean; reason?: string } {
+  if (!incoterm) return { compatible: true };
+
+  const hasSeaLeg = alt.legs.some((l) => l.mode === 'sea');
+  const hasAirLeg = alt.mode === 'air' || alt.legs.some((l) => l.mode === 'air');
+  const hasRailLeg = alt.mode === 'rail' || alt.legs.some((l) => l.mode === 'rail');
+
+  if (SEA_ONLY_INCOTERMS.includes(incoterm)) {
+    if (hasAirLeg) {
+      return {
+        compatible: false,
+        reason: `Incoterm ${incoterm} es exclusivamente marítimo/fluvial: no permite envío aéreo ni vuelo como transporte principal (usa FCA, CPT o CIP).`,
+      };
+    }
+    if (!hasSeaLeg) {
+      if (hasRailLeg) {
+        return {
+          compatible: false,
+          reason: `Incoterm ${incoterm} es exclusivo de barco/vía navegable y esta ruta ferroviaria no incluye tramo marítimo (usa FCA, CPT, CIP o DAP).`,
+        };
+      }
+      return {
+        compatible: false,
+        reason: `Incoterm ${incoterm} requiere transporte marítimo en buque y no aplica a carretera directa sin barco (usa FCA, CPT, CIP, DAP o EXW).`,
+      };
+    }
+    if (
+      incoterm === 'FAS' &&
+      (alt.effectiveLoadType === 'FCL' ||
+        alt.effectiveLoadType === 'LCL' ||
+        alt.effectiveLoadType === 'RORO')
+    ) {
+      return {
+        compatible: false,
+        reason:
+          alt.effectiveLoadType === 'RORO'
+            ? 'FAS no aplica en carga rodada Ro-Ro (usa FCA o FOB).'
+            : `FAS no procede para contenedores (${alt.effectiveLoadType}) entregados en terminal: úsalo en graneles/Breakbulk o cambia a FCA/FOB.`,
+      };
+    }
+    return { compatible: true };
+  }
+
+  if (incoterm === 'EXW') {
+    const isDirectRoad = alt.mode === 'road' && alt.legs.every((l) => l.mode === 'road');
+    if (!isDirectRoad) {
+      return {
+        compatible: false,
+        reason:
+          'Incoterm EXW solo es compatible con recogida directa por carretera en el almacén del vendedor dentro de la misma unión aduanera; para rutas marítimas, aéreas o ferroviarias usa FCA.',
+      };
+    }
+    return { compatible: true };
+  }
+
+  return { compatible: true };
+}
+
+export function applyIncotermFilterToAlternatives(
+  alternatives: RouteAlternative[],
+  incoterm: Ra2IncotermCode | null | undefined
+): RouteAlternative[] {
+  if (!incoterm) return alternatives;
+  return alternatives.map((alt) => {
+    if (!alt.feasible) return alt;
+    const check = isRouteCompatibleWithIncoterm(alt, incoterm);
+    if (check.compatible) return alt;
+    return {
+      ...alt,
+      feasible: false,
+      infeasibleReason: check.reason,
+    };
+  });
+}
 
 export interface RouteIncotermNodeStatus {
   nodeIndex: number;

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import {
+  AlertTriangle,
   ArrowRight,
   ArrowUpDown,
   Box,
   Check,
+  Info,
   Layers,
   Loader2,
   Navigation,
@@ -27,7 +29,15 @@ import {
   formatContainerEquivalent,
 } from '../providers/costAndEmissions';
 import { PlaceAutocompleteInput, resolvePlaceByTextQuery } from './PlaceAutocompleteInput';
-import { RA2_INCOTERMS, type Ra2IncotermCode } from '../data/ra2Cases';
+import {
+  RA2_INCOTERMS,
+  SEA_ONLY_INCOTERMS,
+  type Ra2IncotermCode,
+} from '../data/ra2Cases';
+import {
+  evaluateSimulatorIncotermEligibility,
+  type SimulatorIncotermEligibilitySummary,
+} from '../utils/incotermRouteOverlay';
 
 interface RouteFormScreenProps {
   origin: PlacePoint | null;
@@ -48,6 +58,8 @@ interface RouteFormScreenProps {
   onViewExistingResults: () => void;
   selectedIncoterm?: Ra2IncotermCode | null;
   onSelectIncoterm?: (code: Ra2IncotermCode | null) => void;
+  incotermEligibility?: SimulatorIncotermEligibilitySummary;
+  incotermNotice?: string | null;
 }
 
 const CORRIDOR_PRESETS = [
@@ -63,6 +75,10 @@ const LOAD_TYPE_ORDER: ShipmentLoadType[] = [
   'LCL',
   'FTL',
   'LTL',
+  'DRY_BULK',
+  'LIQUID_BULK',
+  'BREAKBULK',
+  'RORO',
   'AIR_EXPRESS',
 ];
 
@@ -85,10 +101,21 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
   onViewExistingResults,
   selectedIncoterm = null,
   onSelectIncoterm,
+  incotermEligibility,
+  incotermNotice,
 }) => {
   const placesLib = useMapsLibrary('places');
   const [loadingPreset, setLoadingPreset] = useState<string | null>(null);
   const [presetError, setPresetError] = useState<string | null>(null);
+  const resolvedEligibility =
+    incotermEligibility ||
+    evaluateSimulatorIncotermEligibility({
+      origin,
+      destination,
+      loadType: cargo.loadType,
+      focusMode,
+      selectedIncoterm,
+    });
 
   const handleSwap = () => {
     const prevO = origin;
@@ -282,21 +309,47 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
             <div className="space-y-2">
               <label className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                 <Box className="w-3.5 h-3.5 text-[#1A4CE0]" />
-                <span>Modalidad logística (FCL · LCL · FTL · LTL)</span>
+                <span>Modalidad logística (Contenedor · Camión · Graneles · Breakbulk · Ro-Ro · Aéreo)</span>
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                 {LOAD_TYPE_ORDER.map((lt) => {
                   const meta = LOAD_TYPE_META[lt];
                   const active = cargo.loadType === lt;
+                  const isSeaInc = Boolean(
+                    selectedIncoterm && SEA_ONLY_INCOTERMS.includes(selectedIncoterm)
+                  );
+                  let disabledByIncoterm = false;
+                  let disabledReason: string | undefined;
+                  if (isSeaInc) {
+                    if (lt === 'FTL' || lt === 'LTL' || lt === 'AIR_EXPRESS') {
+                      disabledByIncoterm = true;
+                      disabledReason = `Incoterm ${selectedIncoterm} es exclusivamente marítimo y no aplica a ${meta.shortLabel}.`;
+                    } else if (
+                      selectedIncoterm === 'FAS' &&
+                      (lt === 'FCL' || lt === 'LCL' || lt === 'RORO')
+                    ) {
+                      disabledByIncoterm = true;
+                      disabledReason = `Incoterm FAS no procede para ${meta.shortLabel}; usa graneles o Breakbulk.`;
+                    }
+                  } else if (selectedIncoterm === 'EXW') {
+                    if (lt === 'FCL' || lt === 'LCL' || lt === 'AIR_EXPRESS') {
+                      disabledByIncoterm = true;
+                      disabledReason = `Incoterm EXW no aplica a ${meta.shortLabel}; usa FCA.`;
+                    }
+                  }
                   return (
                     <button
                       key={lt}
                       type="button"
+                      disabled={disabledByIncoterm}
+                      title={disabledReason || meta.description}
                       onClick={() => onCargoChange({ ...cargo, loadType: lt })}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        active
-                          ? 'bg-[#EFF4FF] border-[#1A4CE0] text-[#1A4CE0] ring-2 ring-[#1A4CE0]/12'
-                          : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200'
+                      className={`p-2.5 rounded-xl border text-left transition-all ${
+                        disabledByIncoterm
+                          ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-55 cursor-not-allowed'
+                          : active
+                            ? 'bg-[#EFF4FF] border-[#1A4CE0] text-[#1A4CE0] ring-2 ring-[#1A4CE0]/12 cursor-pointer'
+                            : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200 cursor-pointer'
                       }`}
                     >
                       <div className="text-xs font-bold">{meta.shortLabel}</div>
@@ -314,15 +367,23 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
             </div>
 
             {onSelectIncoterm && (
-              <div className="space-y-2 pt-1">
+              <div className="space-y-2.5 pt-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-medium text-slate-500">
-                    Incoterm 2020 (opcional · marca el punto de traspaso de coste y riesgo en el mapa)
+                    Incoterm 2020 (selección dinámica según modalidad, modo y ruta)
                   </label>
                   <span className="text-[11px] font-mono font-semibold text-[#1A4CE0]">
                     {selectedIncoterm ? `Activo: ${selectedIncoterm}` : 'Sin aplicar'}
                   </span>
                 </div>
+
+                {incotermNotice && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 flex items-start gap-2">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                    <span>{incotermNotice}</span>
+                  </div>
+                )}
+
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
@@ -337,21 +398,50 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                   </button>
                   {RA2_INCOTERMS.map((inc) => {
                     const active = selectedIncoterm === inc.code;
+                    const elig = resolvedEligibility.byCode[inc.code];
+                    const allowed = elig ? elig.allowed : true;
                     return (
                       <button
                         key={inc.code}
                         type="button"
+                        disabled={!allowed}
+                        title={
+                          !allowed
+                            ? elig.reason
+                            : elig?.expertTip || `Aplicar ${inc.code}`
+                        }
                         onClick={() => onSelectIncoterm(inc.code)}
-                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-bold cursor-pointer transition-colors ${
-                          active
-                            ? 'bg-[#1A4CE0] border-[#1A4CE0] text-white shadow-xs'
-                            : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200'
+                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-bold transition-colors ${
+                          !allowed
+                            ? 'bg-slate-100 border-slate-200 text-slate-400 line-through opacity-55 cursor-not-allowed'
+                            : active
+                              ? 'bg-[#1A4CE0] border-[#1A4CE0] text-white shadow-xs cursor-pointer'
+                              : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200 cursor-pointer'
                         }`}
                       >
                         {inc.code}
                       </button>
                     );
                   })}
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200/80 text-[11px] text-slate-600 space-y-1">
+                  <div className="flex items-start gap-1.5 text-slate-800 font-medium">
+                    <Info className="w-3.5 h-3.5 text-[#1A4CE0] shrink-0 mt-0.5" />
+                    <span>{resolvedEligibility.recommendedHint}</span>
+                  </div>
+                  {resolvedEligibility.activeTip && (
+                    <div className="text-amber-800 font-medium pl-5">
+                      {resolvedEligibility.activeTip}
+                    </div>
+                  )}
+                  {resolvedEligibility.blockedItems.length > 0 && (
+                    <div className="text-[10px] text-slate-500 pl-5 leading-snug">
+                      <strong className="text-slate-700">No disponibles aquí:</strong>{' '}
+                      {resolvedEligibility.blockedItems.map((b) => b.code).join(', ')} —{' '}
+                      {resolvedEligibility.blockedItems[0].reason}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -443,15 +533,31 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
             <div className="grid grid-cols-5 gap-1.5 bg-[#F3F5F8] p-1.5 rounded-2xl">
               {modeButtons.map(({ key, label, Icon }) => {
                 const active = focusMode === key;
+                const isSeaInc = Boolean(
+                  selectedIncoterm && SEA_ONLY_INCOTERMS.includes(selectedIncoterm)
+                );
+                const disabledByIncoterm =
+                  (isSeaInc && (key === 'road' || key === 'rail' || key === 'air')) ||
+                  (selectedIncoterm === 'EXW' &&
+                    (key === 'rail' || key === 'sea' || key === 'air'));
+                const disabledTitle = disabledByIncoterm
+                  ? isSeaInc
+                    ? `Incoterm ${selectedIncoterm} es exclusivo marítimo: no permite priorizar ${label.toLowerCase()}.`
+                    : `Incoterm EXW solo aplica a recogida directa por carretera.`
+                  : label;
                 return (
                   <button
                     key={key}
                     type="button"
+                    disabled={disabledByIncoterm}
+                    title={disabledTitle}
                     onClick={() => onFocusModeChange(key)}
-                    className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[#1A4CE0] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                    className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all ${
+                      disabledByIncoterm
+                        ? 'text-slate-400 opacity-50 line-through cursor-not-allowed'
+                        : active
+                          ? 'bg-[#1A4CE0] text-white shadow-sm cursor-pointer'
+                          : 'text-slate-600 hover:bg-white hover:text-slate-900 cursor-pointer'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />

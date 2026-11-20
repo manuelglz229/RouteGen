@@ -49,10 +49,15 @@ import {
 
 const CARGO_TYPE_OPTIONS: Array<{ id: CargoType; label: string }> = [
   { id: 'general', label: 'Carga General / Seca' },
-  { id: 'refrigerated', label: 'Refrigerada / Cadena de Frío' },
+  { id: 'perishable', label: 'Perecederos / Agroalimentario Fresco' },
+  { id: 'refrigerated', label: 'Refrigerada / Congelado (Reefer)' },
+  { id: 'pharma', label: 'Farmacéutica / Biotech (GDP +2/+8 °C)' },
   { id: 'hazmat', label: 'Mercancía Peligrosa (ADR / IMDG)' },
+  { id: 'heavy_bulk', label: 'Granel Sólido / Minerales, Cereales y Acero' },
+  { id: 'liquid_bulk', label: 'Granel Líquido / Cisterna e ISO-Tank' },
+  { id: 'oversized', label: 'Carga de Proyecto / Sobredimensionada (OOG)' },
+  { id: 'automotive', label: 'Automoción / Vehículos y Carga Rodada' },
   { id: 'high_value', label: 'Alto Valor / Electrónica / Urgente' },
-  { id: 'heavy_bulk', label: 'Carga Pesada / Maquinaria / Acero' },
 ];
 
 const LOAD_UNIT_LABELS: Array<{ id: LabLoadUnit; label: string }> = [
@@ -62,6 +67,10 @@ const LOAD_UNIT_LABELS: Array<{ id: LabLoadUnit; label: string }> = [
   { id: 'FTL', label: 'Camión FTL' },
   { id: 'LCL', label: 'Grupaje LCL' },
   { id: 'LTL', label: 'Grupaje LTL' },
+  { id: 'DRY_BULK', label: 'Granel Sólido' },
+  { id: 'LIQUID_BULK', label: 'Granel Líquido' },
+  { id: 'BREAKBULK', label: 'Breakbulk OOG' },
+  { id: 'RORO', label: 'Ro-Ro Rodada' },
   { id: 'AIR_ULD', label: 'Aéreo ULD' },
 ];
 
@@ -73,8 +82,14 @@ function suggestRecommendedUnits(
   distKm: number
 ): LabLoadUnit[] {
   if (maxDays <= 5 && weightKg <= 4200 && distKm > 1200) return ['AIR_ULD'];
-  if (cargoType === 'refrigerated') {
+  if (cargoType === 'liquid_bulk') return distKm < 1800 ? ['LIQUID_BULK', 'FCL_20'] : ['LIQUID_BULK'];
+  if (cargoType === 'oversized') return distKm < 2400 ? ['BREAKBULK', 'FTL'] : ['BREAKBULK'];
+  if (cargoType === 'automotive') return distKm < 2400 ? ['RORO', 'FTL'] : ['RORO'];
+  if (cargoType === 'refrigerated' || cargoType === 'pharma' || cargoType === 'perishable') {
     return distKm < 2400 ? ['REEFER_40', 'FTL'] : ['REEFER_40'];
+  }
+  if (cargoType === 'heavy_bulk' && weightKg >= 20000) {
+    return distKm < 2400 ? ['DRY_BULK', 'FCL_20', 'FTL'] : ['DRY_BULK', 'FCL_20'];
   }
   if (weightKg <= 6500 && volumeM3 <= 18) {
     return distKm < 2400 ? ['LCL', 'LTL'] : ['LCL'];
@@ -93,7 +108,7 @@ function suggestRecommendedIncoterms(
 ): Ra2IncotermCode[] {
   if (isAir) return ['FCA', 'CPT', 'CIP', 'DAP', 'DDP'];
   if (origRegion === 'UE' && destRegion === 'UE' && distKm < 2400) {
-    return ['DAP', 'DPU', 'FCA', 'CPT', 'DDP'];
+    return ['DAP', 'DPU', 'FCA', 'CPT', 'EXW', 'DDP'];
   }
   return ['FOB', 'CFR', 'CIF', 'FCA', 'CIP', 'DAP'];
 }

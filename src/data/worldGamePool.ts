@@ -495,31 +495,43 @@ interface PackagingSeed {
   urgencyMultiplier: number;
 }
 
-// 28 Distinct Cargo Goods across all Freight Verticals
+// 42 Distinct Cargo Goods across all Freight Verticals (general, perishable, refrigerated, pharma, hazmat, heavy_bulk, liquid_bulk, oversized, automotive, high_value)
 const PRODUCT_SEEDS: ProductSeed[] = [
   { product: 'Electrónica de consumo y microchips', cargoType: 'high_value', clientPrefix: 'TechFlow' },
   { product: 'Semiconductores y servidores de centro de datos', cargoType: 'high_value', clientPrefix: 'CloudCore' },
   { product: 'Equipos médicos de diagnóstico por imagen', cargoType: 'high_value', clientPrefix: 'MedEquip' },
   { product: 'Óptica industrial e instrumental de precisión', cargoType: 'high_value', clientPrefix: 'OptikLab' },
   { product: 'Repuestos urgentes de línea automotriz (JIT)', cargoType: 'high_value', clientPrefix: 'AutoParts' },
-  { product: 'Vacunas y biotecnología (+2/+8 °C)', cargoType: 'refrigerated', clientPrefix: 'BioLab' },
-  { product: 'Fruta fresca y hortalizas refrigeradas (+4 °C)', cargoType: 'refrigerated', clientPrefix: 'AgroExport' },
+  { product: 'Vacunas y biotecnología certificada GDP (+2/+8 °C)', cargoType: 'pharma', clientPrefix: 'BioLab' },
+  { product: 'Reactivos biomédicos e insulina termosensible (+2/+8 °C)', cargoType: 'pharma', clientPrefix: 'PharmaCold' },
+  { product: 'Frutos rojos, cereza y hortaliza fresca (+4 °C)', cargoType: 'perishable', clientPrefix: 'AgroExport' },
+  { product: 'Flor cortada y planta viva climatizada (+6 °C)', cargoType: 'perishable', clientPrefix: 'FloraTrade' },
+  { product: 'Aguacate, cítricos y fruta tropical en tránsito controlado', cargoType: 'perishable', clientPrefix: 'FreshHarvest' },
   { product: 'Pescado y marisco congelado (-18 °C)', cargoType: 'refrigerated', clientPrefix: 'MarFrozen' },
   { product: 'Carne fresca en canal y lácteos refrigerados (+2 °C)', cargoType: 'refrigerated', clientPrefix: 'FreshMeat' },
-  { product: 'Flor cortada y planta viva climatizada (+6 °C)', cargoType: 'refrigerated', clientPrefix: 'FloraTrade' },
+  { product: 'Helados y platos ultracongelados (-22 °C)', cargoType: 'refrigerated', clientPrefix: 'CryoFood' },
   { product: 'Baterías de litio UN3480 (Clase 9 ADR/IMDG)', cargoType: 'hazmat', clientPrefix: 'VoltMobility' },
   { product: 'Reactivos químicos industriales (ADR/IMDG)', cargoType: 'hazmat', clientPrefix: 'ChemEurope' },
   { product: 'Pinturas, disolventes y resinas inflamables (Clase 3)', cargoType: 'hazmat', clientPrefix: 'CoatingsPro' },
   { product: 'Aerosoles y gases industriales a presión (Clase 2)', cargoType: 'hazmat', clientPrefix: 'GasTech' },
-  { product: 'Maquinaria CNC y troqueles metálicos', cargoType: 'heavy_bulk', clientPrefix: 'IndusMech' },
-  { product: 'Bobinas de acero y perfiles industriales', cargoType: 'heavy_bulk', clientPrefix: 'MetalWorks' },
-  { product: 'Azulejos, cerámica y material de obra', cargoType: 'heavy_bulk', clientPrefix: 'Cerámicas' },
-  { product: 'Paneles solares y transformadores eléctricos', cargoType: 'heavy_bulk', clientPrefix: 'SolarGrid' },
-  { product: 'Motores navales y bombas hidráulicas pesadas', cargoType: 'heavy_bulk', clientPrefix: 'HydroPower' },
-  { product: 'Papel industrial en bobinas y cartón reciclado', cargoType: 'heavy_bulk', clientPrefix: 'PapeleraSur' },
+  { product: 'Trigo, maíz y soja a granel sólido en bodega', cargoType: 'heavy_bulk', clientPrefix: 'GrainHarbor' },
+  { product: 'Clinker, cemento y áridos minerales a granel', cargoType: 'heavy_bulk', clientPrefix: 'CementosSur' },
+  { product: 'Fertilizante granulado NPK y potasa a granel', cargoType: 'heavy_bulk', clientPrefix: 'AgroMin' },
+  { product: 'Bobinas de acero y perfiles laminados industriales', cargoType: 'heavy_bulk', clientPrefix: 'MetalWorks' },
+  { product: 'Azulejos, cerámica y material de obra paletizado', cargoType: 'heavy_bulk', clientPrefix: 'Cerámicas' },
+  { product: 'Papel industrial en bobinas y celulosa compactada', cargoType: 'heavy_bulk', clientPrefix: 'PapeleraSur' },
+  { product: 'Aceite de oliva a granel en cisterna/flexitank alimentario', cargoType: 'liquid_bulk', clientPrefix: 'OleoTank' },
+  { product: 'Vino y zumos concentrados a granel en ISO-Tank', cargoType: 'liquid_bulk', clientPrefix: 'VinoCisterna' },
+  { product: 'Polímeros líquidos y lubricantes industriales en ISO-Tank', cargoType: 'liquid_bulk', clientPrefix: 'FluidChem' },
+  { product: 'Palas eólicas, turbinas y maquinaria OOG sobredimensionada', cargoType: 'oversized', clientPrefix: 'WindHeavy' },
+  { product: 'Calderería industrial y transformadores de potencia OOG', cargoType: 'oversized', clientPrefix: 'PowerProject' },
+  { product: 'Excavadoras, grúas y maquinaria pesada fuera de gálibo', cargoType: 'oversized', clientPrefix: 'HeavyLift' },
+  { product: 'Lote de vehículos eléctricos terminados (carga rodada)', cargoType: 'automotive', clientPrefix: 'EuroAuto' },
+  { product: 'Furgonetas comerciales y cabezas tractoras nuevas', cargoType: 'automotive', clientPrefix: 'FleetMotors' },
+  { product: 'Tractores agrícolas y cosechadoras sobre ruedas', cargoType: 'automotive', clientPrefix: 'AgroMach' },
   { product: 'Moda y confección textil en cajas', cargoType: 'general', clientPrefix: 'TextilGlobal' },
   { product: 'Muebles desmontados y menaje hogar', cargoType: 'general', clientPrefix: 'HomeDesign' },
-  { product: 'Aceite de oliva, vino y conservas gourmet', cargoType: 'general', clientPrefix: 'IberiaFood' },
+  { product: 'Conservas gourmet y bebidas embotelladas paletizadas', cargoType: 'general', clientPrefix: 'IberiaFood' },
   { product: 'Paquetería e-commerce multi-referencia', cargoType: 'general', clientPrefix: 'ParcelNet' },
   { product: 'Componentes plásticos y envases industriales', cargoType: 'general', clientPrefix: 'PackPoly' },
   { product: 'Café tostado, cacao y frutos secos en sacos', cargoType: 'general', clientPrefix: 'RoastTrade' },
@@ -580,6 +592,42 @@ const PACKAGING_SEEDS: PackagingSeed[] = [
     weightMax: 22000,
     volMin: 40,
     volMax: 58,
+    urgencyMultiplier: 0.85,
+  },
+  {
+    loadUnit: 'DRY_BULK',
+    label: 'Granel Sólido en Bodega / Tolva / Bañera',
+    weightMin: 22000,
+    weightMax: 28000,
+    volMin: 30,
+    volMax: 52,
+    urgencyMultiplier: 1.05,
+  },
+  {
+    loadUnit: 'LIQUID_BULK',
+    label: 'Granel Líquido en Cisterna / ISO-Tank',
+    weightMin: 18000,
+    weightMax: 24500,
+    volMin: 21,
+    volMax: 26,
+    urgencyMultiplier: 1.0,
+  },
+  {
+    loadUnit: 'BREAKBULK',
+    label: 'Carga General Breakbulk / Proyecto OOG',
+    weightMin: 18000,
+    weightMax: 36000,
+    volMin: 42,
+    volMax: 95,
+    urgencyMultiplier: 1.1,
+  },
+  {
+    loadUnit: 'RORO',
+    label: 'Carga Rodada Ro-Ro / Rampa de Buque',
+    weightMin: 12000,
+    weightMax: 24000,
+    volMin: 45,
+    volMax: 85,
     urgencyMultiplier: 0.85,
   },
   {
@@ -848,27 +896,33 @@ export function spawnProceduralGameMission(): ProceduralSpawnResult {
   let pkg = pickOne(PACKAGING_SEEDS);
 
   const pickCompatibleForArchetype = () => {
-    for (let guard = 0; guard < 80; guard++) {
+    for (let guard = 0; guard < 120; guard++) {
       const p = pickOne(PRODUCT_SEEDS);
       let pk = pickOne(PACKAGING_SEEDS);
 
-      if (archetype === 'air_urgent') {
+      const isColdCargo = p.cargoType === 'refrigerated' || p.cargoType === 'pharma' || p.cargoType === 'perishable';
+
+      if (p.cargoType === 'liquid_bulk') {
+        if (archetype === 'air_urgent') continue;
+        pk = PACKAGING_SEEDS.find((x) => x.loadUnit === 'LIQUID_BULK')!;
+      } else if (p.cargoType === 'oversized') {
+        if (archetype === 'air_urgent') continue;
+        pk = PACKAGING_SEEDS.find((x) => x.loadUnit === 'BREAKBULK')!;
+      } else if (p.cargoType === 'automotive') {
+        if (archetype === 'air_urgent') continue;
+        pk = PACKAGING_SEEDS.find((x) => x.loadUnit === 'RORO')!;
+      } else if (archetype === 'air_urgent') {
         if (p.cargoType === 'hazmat' || p.cargoType === 'heavy_bulk') continue;
         pk = PACKAGING_SEEDS.find((x) => x.loadUnit === 'AIR_ULD')!;
-      } else if (archetype === 'fluvial_intermodal') {
-        if (pk.loadUnit === 'AIR_ULD') continue;
-        if (p.cargoType === 'refrigerated' && (pk.loadUnit === 'LCL' || pk.loadUnit === 'LTL')) continue;
-        if (p.cargoType !== 'refrigerated' && pk.loadUnit === 'REEFER_40') continue;
-        // Favor 20'/40'/LCL for fluvial
-        if (pk.loadUnit === 'FTL' || pk.loadUnit === 'LTL') continue;
-      } else if (archetype === 'rail_eurasian') {
-        if (pk.loadUnit === 'AIR_ULD' || pk.loadUnit === 'FTL' || pk.loadUnit === 'LTL') continue;
-        if (p.cargoType === 'refrigerated' && pk.loadUnit === 'LCL') continue;
-        if (p.cargoType !== 'refrigerated' && pk.loadUnit === 'REEFER_40') continue;
       } else {
         if (pk.loadUnit === 'AIR_ULD') continue;
-        if (p.cargoType === 'refrigerated' && (pk.loadUnit === 'LCL' || pk.loadUnit === 'LTL')) continue;
-        if (p.cargoType !== 'refrigerated' && pk.loadUnit === 'REEFER_40') continue;
+        if (pk.loadUnit === 'LIQUID_BULK' || pk.loadUnit === 'BREAKBULK' || pk.loadUnit === 'RORO') continue;
+        if (pk.loadUnit === 'DRY_BULK' && p.cargoType !== 'heavy_bulk') continue;
+        if (isColdCargo && (pk.loadUnit === 'LCL' || pk.loadUnit === 'LTL')) continue;
+        if (!isColdCargo && pk.loadUnit === 'REEFER_40') continue;
+
+        if (archetype === 'fluvial_intermodal' && (pk.loadUnit === 'FTL' || pk.loadUnit === 'LTL')) continue;
+        if (archetype === 'rail_eurasian' && (pk.loadUnit === 'FTL' || pk.loadUnit === 'LTL' || pk.loadUnit === 'DRY_BULK')) continue;
         if (dist > 3600 && (pk.loadUnit === 'FTL' || pk.loadUnit === 'LTL')) continue;
       }
 
@@ -949,19 +1003,25 @@ export function spawnProceduralGameMission(): ProceduralSpawnResult {
       ? ['FCA', 'CPT', 'CIP', 'DAP', 'DDP']
       : archetype === 'rail_continental' || archetype === 'rail_eurasian'
         ? ['FCA', 'CPT', 'CIP', 'DAP', 'DPU']
-        : isIntercontinental || archetype === 'short_sea_multimodal' || archetype === 'fluvial_intermodal'
-          ? ['FOB', 'CFR', 'CIF', 'FCA', 'CIP', 'DAP']
-          : ['DAP', 'DPU', 'FCA', 'CPT', 'DDP'];
+        : pkg.loadUnit === 'DRY_BULK' || pkg.loadUnit === 'LIQUID_BULK' || pkg.loadUnit === 'BREAKBULK'
+          ? ['FAS', 'FOB', 'CFR', 'CIF', 'FCA']
+          : isIntercontinental || archetype === 'short_sea_multimodal' || archetype === 'fluvial_intermodal'
+            ? ['FOB', 'CFR', 'CIF', 'FCA', 'CIP', 'DAP']
+            : ['DAP', 'DPU', 'FCA', 'CPT', 'EXW', 'DDP'];
 
   const difficulty: Ra2Mission['difficulty'] =
-    dist > 6000 || prod.cargoType === 'hazmat' || archetype === 'rail_eurasian'
+    dist > 6000 || prod.cargoType === 'hazmat' || prod.cargoType === 'oversized' || prod.cargoType === 'pharma' || archetype === 'rail_eurasian'
       ? 'Avanzado'
-      : dist > 1600 || prod.cargoType === 'refrigerated' || archetype === 'fluvial_intermodal'
+      : dist > 1600 || prod.cargoType === 'refrigerated' || prod.cargoType === 'perishable' || prod.cargoType === 'liquid_bulk' || archetype === 'fluvial_intermodal'
         ? 'Intermedio'
         : 'Básico';
 
   const recommendedLoadUnits: LabLoadUnit[] = (() => {
     if (pkg.loadUnit === 'AIR_ULD') return ['AIR_ULD'];
+    if (pkg.loadUnit === 'DRY_BULK') return dist < 1800 ? ['DRY_BULK', 'FCL_20'] : ['DRY_BULK'];
+    if (pkg.loadUnit === 'LIQUID_BULK') return dist < 1800 ? ['LIQUID_BULK', 'FCL_20'] : ['LIQUID_BULK'];
+    if (pkg.loadUnit === 'BREAKBULK') return !isIntercontinental && dist < 2400 ? ['BREAKBULK', 'FTL'] : ['BREAKBULK'];
+    if (pkg.loadUnit === 'RORO') return !isIntercontinental && dist < 2400 ? ['RORO', 'FTL'] : ['RORO'];
     if (pkg.loadUnit === 'REEFER_40') {
       return !isIntercontinental && dist < 2400 ? ['REEFER_40', 'FTL'] : ['REEFER_40'];
     }

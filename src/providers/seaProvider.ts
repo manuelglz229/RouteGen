@@ -451,7 +451,15 @@ function buildSeaAlternativeFromSegments(params: {
         ? `Conexión marítima real mediante enlace feeder y transbordo en ${transshipmentHubs.map(shortPortTitle).join(' / ')}`
         : loadProfile.effectiveLoadType === 'FCL'
           ? 'Contenedor completo FCL en línea regular con mínima huella CO₂'
-          : 'Grupaje LCL consolidado para volúmenes parciales',
+          : loadProfile.effectiveLoadType === 'DRY_BULK'
+            ? 'Buque granelero Dry Bulk (bodega completa / fletamento por tonelada)'
+            : loadProfile.effectiveLoadType === 'LIQUID_BULK'
+              ? 'Buque tanque o ISO-Tank marítimo para granel líquido'
+              : loadProfile.effectiveLoadType === 'BREAKBULK'
+                ? 'Carga general Breakbulk / proyecto OOG manipulada en muelle'
+                : loadProfile.effectiveLoadType === 'RORO'
+                  ? 'Buque Ro-Ro / Autopista del Mar con embarque rápido por rampa'
+                  : 'Grupaje LCL consolidado para volúmenes parciales',
   };
 }
 

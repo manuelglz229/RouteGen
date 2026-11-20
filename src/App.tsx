@@ -13,6 +13,7 @@ import {
   Route as RouteIcon,
   Shield,
   Users,
+  Wrench,
   X,
 } from 'lucide-react';
 import {
@@ -41,6 +42,10 @@ import {
 } from './utils/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { calculateAllFreightAlternatives } from './providers/registry';
+import {
+  applyIncotermFilterToAlternatives,
+  evaluateSimulatorIncotermEligibility,
+} from './utils/incotermRouteOverlay';
 import type {
   CargoSpec,
   LatLng,
@@ -49,7 +54,7 @@ import type {
   TransportMode,
 } from './types/logistics';
 import type { LiveRoomSnapshot } from './types/liveRoom';
-import type { Ra2IncotermCode } from './data/ra2Cases';
+import { SEA_ONLY_INCOTERMS, type Ra2IncotermCode } from './data/ra2Cases';
 
 type ActiveTab = 'simulator' | 'lab' | 'directory' | 'corridors' | 'admin';
 type SimulatorStep = 'form' | 'loading' | 'results';
@@ -118,21 +123,108 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [comparatorOpen, setComparatorOpen] = useState<boolean>(true);
   const [selectedIncoterm, setSelectedIncoterm] = useState<Ra2IncotermCode | null>(null);
+  const [incotermNotice, setIncotermNotice] = useState<string | null>(null);
   const [progress, setProgress] = useState<CalculationProgressState>(INITIAL_PROGRESS);
+
+  const isAdmin = Boolean(
+    currentUser &&
+      (currentUser.role === 'admin' ||
+        currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com')
+  );
+
+  const incotermFilteredAlternatives = React.useMemo(
+    () => applyIncotermFilterToAlternatives(alternatives, selectedIncoterm),
+    [alternatives, selectedIncoterm]
+  );
+
+  const activeSimulatorRoute = React.useMemo(
+    () =>
+      incotermFilteredAlternatives.find((a) => a.id === selectedRouteId && a.feasible) ||
+      incotermFilteredAlternatives.find(
+        (a) => a.feasible && (focusMode === 'all' || a.mode === focusMode)
+      ) ||
+      null,
+    [incotermFilteredAlternatives, selectedRouteId, focusMode]
+  );
+
+  const simulatorIncotermEligibility = React.useMemo(
+    () =>
+      evaluateSimulatorIncotermEligibility({
+        origin,
+        destination,
+        loadType: cargo.loadType,
+        focusMode,
+        routes: simulatorStep === 'results' ? alternatives : undefined,
+        selectedIncoterm,
+      }),
+    [origin, destination, cargo.loadType, focusMode, simulatorStep, alternatives, selectedIncoterm]
+  );
+
+  useEffect(() => {
+    if (!selectedIncoterm) return;
+    const item = simulatorIncotermEligibility.byCode[selectedIncoterm];
+    if (item && !item.allowed) {
+      setIncotermNotice(
+        `Incoterm ${selectedIncoterm} desactivado automáticamente: ${item.reason || 'no aplica en esta operación.'}`
+      );
+      setSelectedIncoterm(null);
+    }
+  }, [selectedIncoterm, simulatorIncotermEligibility]);
+
+  // Keep selectedRouteId and focusMode synchronized with Incoterm-compatible feasible routes
+  useEffect(() => {
+    if (simulatorStep !== 'results' || incotermFilteredAlternatives.length === 0) return;
+
+    const currentStillFeasible = incotermFilteredAlternatives.some(
+      (a) => a.id === selectedRouteId && a.feasible
+    );
+    if (!currentStillFeasible) {
+      const modeMatches = incotermFilteredAlternatives.find(
+        (a) => a.feasible && (focusMode === 'all' || a.mode === focusMode)
+      );
+      const anyFeasible = modeMatches || incotermFilteredAlternatives.find((a) => a.feasible);
+      if (anyFeasible) {
+        setSelectedRouteId(anyFeasible.id);
+        setHighlightedLegId(null);
+        if (focusMode !== 'all' && anyFeasible.mode !== focusMode) {
+          setFocusMode('all');
+        }
+      }
+    }
+  }, [simulatorStep, incotermFilteredAlternatives, selectedRouteId, focusMode]);
+
+  const handleSelectSimulatorIncoterm = useCallback(
+    (code: Ra2IncotermCode | null) => {
+      setIncotermNotice(null);
+      setSelectedIncoterm(code);
+      if (code && SEA_ONLY_INCOTERMS.includes(code)) {
+        if (focusMode === 'road' || focusMode === 'rail' || focusMode === 'air') {
+          setFocusMode('all');
+        }
+      } else if (code === 'EXW') {
+        if (focusMode === 'sea' || focusMode === 'rail' || focusMode === 'air') {
+          setFocusMode('road');
+        }
+      }
+    },
+    [focusMode]
+  );
 
   useEffect(() => {
     if (pendingHubSelection) {
-      setOrigin(pendingHubSelection.origin);
-      setOriginText(pendingHubSelection.origin.name);
-      if (pendingHubSelection.destination) {
-        setDestination(pendingHubSelection.destination);
-        setDestinationText(pendingHubSelection.destination.name);
+      if (isAdmin) {
+        setOrigin(pendingHubSelection.origin);
+        setOriginText(pendingHubSelection.origin.name);
+        if (pendingHubSelection.destination) {
+          setDestination(pendingHubSelection.destination);
+          setDestinationText(pendingHubSelection.destination.name);
+        }
+        setSimulatorStep('form');
       }
       setActiveTab('simulator');
-      setSimulatorStep('form');
       setPendingHubSelection(null);
     }
-  }, [pendingHubSelection, setOrigin, setDestination, setActiveTab, setPendingHubSelection]);
+  }, [pendingHubSelection, isAdmin, setOrigin, setDestination, setActiveTab, setPendingHubSelection]);
 
   const handleCalculateRoutes = useCallback(async () => {
     if (cargo.weightKg <= 0 || cargo.volumeM3 <= 0) {
@@ -214,11 +306,13 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
 
       setAlternatives(computed);
 
+      const filteredAfterCalc = applyIncotermFilterToAlternatives(computed, selectedIncoterm);
       const matching =
         focusMode !== 'all'
-          ? computed.find((a) => a.feasible && a.mode === focusMode)
+          ? filteredAfterCalc.find((a) => a.feasible && a.mode === focusMode)
           : undefined;
-      const firstFeasible = matching || computed.find((a) => a.feasible) || computed[0];
+      const firstFeasible =
+        matching || filteredAfterCalc.find((a) => a.feasible) || filteredAfterCalc[0];
       setSelectedRouteId(firstFeasible ? firstFeasible.id : null);
       setSimulatorStep('results');
     } catch (err) {
@@ -237,6 +331,7 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
     placesLib,
     cargo,
     focusMode,
+    selectedIncoterm,
     setOrigin,
     setDestination,
     setAlternatives,
@@ -245,7 +340,7 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
   const handleFocusModeChange = (mode: TransportMode | 'all') => {
     setFocusMode(mode);
     if (mode !== 'all') {
-      const match = alternatives.find((a) => a.mode === mode && a.feasible);
+      const match = incotermFilteredAlternatives.find((a) => a.mode === mode && a.feasible);
       if (match) {
         setSelectedRouteId(match.id);
         setHighlightedLegId(null);
@@ -289,7 +384,39 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
 
   return (
     <>
-      {activeTab === 'simulator' && simulatorStep === 'form' && (
+      {activeTab === 'simulator' && !isAdmin && (
+        <main className="flex-1 flex items-center justify-center bg-[#F4F6FA] p-6">
+          <div className="w-full max-w-lg bg-white border border-slate-200/90 rounded-3xl shadow-sm p-7 sm:p-10 text-center space-y-5">
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+              <Wrench className="w-7 h-7" />
+            </div>
+
+            <div className="space-y-2">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+                Simulador de Rutas · En desarrollo
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Este módulo se encuentra actualmente en desarrollo y solo está habilitado para
+                administración docente. Puedes resolver tus casos, retos individuales o exámenes
+                en vivo desde el módulo de <strong>Práctica</strong>.
+              </p>
+            </div>
+
+            <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('lab')}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
+              >
+                <GraduationCap className="w-4 h-4" />
+                <span>Ir a Práctica</span>
+              </button>
+            </div>
+          </div>
+        </main>
+      )}
+
+      {activeTab === 'simulator' && isAdmin && simulatorStep === 'form' && (
         <RouteFormScreen
           origin={origin}
           destination={destination}
@@ -308,11 +435,13 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
           hasExistingResults={alternatives.length > 0}
           onViewExistingResults={() => setSimulatorStep('results')}
           selectedIncoterm={selectedIncoterm}
-          onSelectIncoterm={setSelectedIncoterm}
+          onSelectIncoterm={handleSelectSimulatorIncoterm}
+          incotermEligibility={simulatorIncotermEligibility}
+          incotermNotice={incotermNotice}
         />
       )}
 
-      {activeTab === 'simulator' && simulatorStep === 'loading' && (
+      {activeTab === 'simulator' && isAdmin && simulatorStep === 'loading' && (
         <CalculationLoader
           originLabel={origin?.name || originText}
           destinationLabel={destination?.name || destinationText}
@@ -321,19 +450,21 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
         />
       )}
 
-      {activeTab === 'simulator' && simulatorStep === 'results' && (
+      {activeTab === 'simulator' && isAdmin && simulatorStep === 'results' && (
         <main className="flex-1 flex flex-col lg:flex-row lg:overflow-hidden overflow-y-auto relative">
           <div className="order-1 lg:order-2 relative w-full min-w-0 flex-none h-[440px] sm:h-[520px] lg:flex-1 lg:h-full">
             <FreightMap
               origin={origin}
               destination={destination}
-              alternatives={alternatives}
+              alternatives={incotermFilteredAlternatives}
               selectedRouteId={selectedRouteId}
               highlightedLegId={highlightedLegId}
               transferFocusNonce={transferFocusNonce}
               focusMode={focusMode}
               selectedIncoterm={selectedIncoterm}
-              onSelectIncoterm={setSelectedIncoterm}
+              onSelectIncoterm={handleSelectSimulatorIncoterm}
+              incotermEligibility={simulatorIncotermEligibility}
+              incotermNotice={incotermNotice}
               onSelectRoute={(id) => {
                 setSelectedRouteId(id);
                 setHighlightedLegId(null);
@@ -355,7 +486,7 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
                 <PanelLeftOpen className="w-4 h-4" />
                 Ver itinerario y rutas (
                 {
-                  alternatives.filter(
+                  incotermFilteredAlternatives.filter(
                     (a) => a.feasible && (focusMode === 'all' || a.mode === focusMode)
                   ).length
                 }
@@ -370,7 +501,7 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
                 origin={origin}
                 destination={destination}
                 cargo={cargo}
-                alternatives={alternatives}
+                alternatives={incotermFilteredAlternatives}
                 focusMode={focusMode}
                 onFocusModeChange={handleFocusModeChange}
                 selectedRouteId={selectedRouteId}
@@ -384,7 +515,9 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
                   setTransferFocusNonce((n) => n + 1);
                 }}
                 selectedIncoterm={selectedIncoterm}
-                onSelectIncoterm={setSelectedIncoterm}
+                onSelectIncoterm={handleSelectSimulatorIncoterm}
+                incotermEligibility={simulatorIncotermEligibility}
+                incotermNotice={incotermNotice}
                 isCalculating={isCalculating}
                 onCloseDrawer={() => setComparatorOpen(false)}
                 onEditRoute={() => setSimulatorStep('form')}
@@ -675,9 +808,14 @@ export default function App() {
   };
 
   const handleLoadSavedRoute = (loadedOrigin: PlacePoint, loadedDestination: PlacePoint, loadedCargo: CargoSpec) => {
-    setOrigin(loadedOrigin);
-    setDestination(loadedDestination);
-    if (loadedCargo) setCargo(loadedCargo);
+    const isAdmin =
+      currentUser?.role === 'admin' ||
+      currentUser?.email?.toLowerCase() === 'manuelglz229@gmail.com';
+    if (isAdmin) {
+      setOrigin(loadedOrigin);
+      setDestination(loadedDestination);
+      if (loadedCargo) setCargo(loadedCargo);
+    }
     setActiveTab('simulator');
   };
 
@@ -875,7 +1013,12 @@ export default function App() {
             href="#top"
             onClick={(e) => {
               e.preventDefault();
-              setActiveTab('simulator');
+              setActiveTab(
+                currentUser.role === 'admin' ||
+                  currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com'
+                  ? 'simulator'
+                  : 'lab'
+              );
             }}
             className="inline-flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
@@ -916,35 +1059,38 @@ export default function App() {
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
-          {currentUser.role === 'admin' && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('admin')}
-              className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold whitespace-nowrap cursor-pointer"
-            >
-              ADMIN
-            </button>
+          {(currentUser.role === 'admin' ||
+            currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com') && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab('admin')}
+                className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold whitespace-nowrap cursor-pointer"
+              >
+                ADMIN
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSavedRoutesModalOpen(true)}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                title="Ver rutas guardadas"
+              >
+                <Bookmark className="w-3.5 h-3.5 text-[#1A4CE0]" />
+                <span className="hidden md:inline">Favoritas</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportJson}
+                disabled={alternatives.length === 0}
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] disabled:bg-slate-100 disabled:text-slate-400 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Exportar JSON</span>
+              </button>
+            </>
           )}
-
-          <button
-            type="button"
-            onClick={() => setSavedRoutesModalOpen(true)}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-            title="Ver rutas guardadas"
-          >
-            <Bookmark className="w-3.5 h-3.5 text-[#1A4CE0]" />
-            <span className="hidden md:inline">Favoritas</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportJson}
-            disabled={alternatives.length === 0}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] disabled:bg-slate-100 disabled:text-slate-400 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Exportar JSON</span>
-          </button>
 
           <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
             <div className="text-right hidden lg:block leading-tight">
@@ -995,7 +1141,15 @@ export default function App() {
                 </div>
                 {(
                   [
-                    { id: 'simulator' as const, label: 'Simulador de Rutas', Icon: RouteIcon },
+                    {
+                      id: 'simulator' as const,
+                      label:
+                        currentUser.role === 'admin' ||
+                        currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com'
+                          ? 'Simulador de Rutas'
+                          : 'Simulador (En desarrollo)',
+                      Icon: RouteIcon,
+                    },
                     { id: 'lab' as const, label: 'Práctica (Casos)', Icon: GraduationCap },
                   ]
                 ).map(({ id, label, Icon }) => {
@@ -1029,7 +1183,8 @@ export default function App() {
                   [
                     { id: 'directory' as const, label: 'Estructuras Logísticas', Icon: Building2 },
                     { id: 'corridors' as const, label: 'Rutas Principales', Icon: Compass },
-                    ...(currentUser.role === 'admin'
+                    ...(currentUser.role === 'admin' ||
+                    currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com'
                       ? [{ id: 'admin' as const, label: 'Panel Admin', Icon: Shield }]
                       : []),
                   ]
@@ -1056,34 +1211,37 @@ export default function App() {
                 })}
               </div>
 
-              <div className="space-y-1 pt-2 border-t border-slate-100">
-                <div className="px-3 py-1 text-[11px] font-semibold text-slate-400">
-                  Herramientas
+              {(currentUser.role === 'admin' ||
+                currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com') && (
+                <div className="space-y-1 pt-2 border-t border-slate-100">
+                  <div className="px-3 py-1 text-[11px] font-semibold text-slate-400">
+                    Herramientas
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarOpen(false);
+                      setSavedRoutesModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Bookmark className="w-4 h-4 text-[#1A4CE0] shrink-0" />
+                    <span>Rutas Favoritas</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={alternatives.length === 0}
+                    onClick={() => {
+                      setSidebarOpen(false);
+                      handleExportJson();
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    <Download className="w-4 h-4 text-slate-500 shrink-0" />
+                    <span>Exportar JSON</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSidebarOpen(false);
-                    setSavedRoutesModalOpen(true);
-                  }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Bookmark className="w-4 h-4 text-[#1A4CE0] shrink-0" />
-                  <span>Rutas Favoritas</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={alternatives.length === 0}
-                  onClick={() => {
-                    setSidebarOpen(false);
-                    handleExportJson();
-                  }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-                >
-                  <Download className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span>Exportar JSON</span>
-                </button>
-              </div>
+              )}
             </div>
 
             <div className="p-4 border-t border-slate-200/80 bg-[#F8FAFC] flex items-center justify-between gap-2 shrink-0">

@@ -2,9 +2,29 @@ export type TransportMode = 'road' | 'rail' | 'sea' | 'air' | 'multimodal';
 
 export type LegMode = 'road' | 'rail' | 'sea' | 'air';
 
-export type CargoType = 'general' | 'refrigerated' | 'hazmat' | 'heavy_bulk' | 'high_value';
+export type CargoType =
+  | 'general'
+  | 'perishable'
+  | 'refrigerated'
+  | 'pharma'
+  | 'hazmat'
+  | 'heavy_bulk'
+  | 'liquid_bulk'
+  | 'oversized'
+  | 'automotive'
+  | 'high_value';
 
-export type ShipmentLoadType = 'auto' | 'FCL' | 'LCL' | 'FTL' | 'LTL' | 'AIR_EXPRESS';
+export type ShipmentLoadType =
+  | 'auto'
+  | 'FCL'
+  | 'LCL'
+  | 'FTL'
+  | 'LTL'
+  | 'DRY_BULK'
+  | 'LIQUID_BULK'
+  | 'BREAKBULK'
+  | 'RORO'
+  | 'AIR_EXPRESS';
 
 export type DataProvenance = 'REAL_API' | 'ESTIMATED_MODEL' | 'SIMULATED_CORRIDOR';
 
@@ -19,7 +39,18 @@ export type TeuTier = 'mega' | 'major' | 'regional' | 'inland';
 
 export type VesselTeuBand = 'ulcv' | 'panamax' | 'feeder' | 'rail_block' | 'truck' | 'air_uld';
 
-export type CargoCapabilityTag = 'FCL' | 'LCL' | 'FTL' | 'LTL' | 'REEFER' | 'ADR' | 'AIR_ULD';
+export type CargoCapabilityTag =
+  | 'FCL'
+  | 'LCL'
+  | 'FTL'
+  | 'LTL'
+  | 'DRY_BULK'
+  | 'LIQUID_BULK'
+  | 'BREAKBULK'
+  | 'RORO'
+  | 'REEFER'
+  | 'ADR'
+  | 'AIR_ULD';
 
 export type TradeIntensity = 'trunk' | 'major' | 'regional';
 
@@ -337,31 +368,61 @@ export const CARGO_TYPE_META: Record<
     label: 'Carga general (Dry / Paletizada)',
     costMultiplier: 1.0,
     co2Multiplier: 1.0,
-    description: 'Mercancía seca estándar en palés o contenedor dry van.',
+    description: 'Mercancía seca estándar en palés, cajas o contenedor dry van.',
+  },
+  perishable: {
+    label: 'Perecederos / Agroalimentario fresco',
+    costMultiplier: 1.22,
+    co2Multiplier: 1.12,
+    description: 'Fruta, hortalizas o flor cortada con vida útil corta y prioridad de tránsito.',
   },
   refrigerated: {
-    label: 'Refrigerada (Reefer / Cadena de frío)',
+    label: 'Refrigerada / Congelado (Reefer -18/+4 °C)',
     costMultiplier: 1.32,
     co2Multiplier: 1.18,
-    description: 'Requiere unidad térmica activa y consumo eléctrico adicional.',
+    description: 'Requiere equipo térmico activo continuo y monitorización de cadena de frío.',
+  },
+  pharma: {
+    label: 'Farmacéutica / Biotech (GDP +2/+8 °C)',
+    costMultiplier: 1.42,
+    co2Multiplier: 1.12,
+    description: 'Control térmico certificado GDP, trazabilidad y baja tolerancia a transbordos.',
   },
   hazmat: {
-    label: 'Mercancías peligrosas (ADR / IMDG)',
+    label: 'Mercancías peligrosas (ADR / IMDG / DGR)',
     costMultiplier: 1.4,
     co2Multiplier: 1.05,
-    description: 'Sujeta a permisos especiales y restricciones de túneles/puertos.',
+    description: 'Sujeta a permisos especiales, etiquetado IMO/ADR y restricciones aéreas o de túneles.',
   },
   heavy_bulk: {
-    label: 'Maquinaria / Granel pesado',
-    costMultiplier: 1.15,
-    co2Multiplier: 1.1,
-    description: 'Alta densidad por tonelada; favorece modos ferroviarios o marítimos.',
+    label: 'Granel sólido / Minerales, cereales y acero',
+    costMultiplier: 1.1,
+    co2Multiplier: 1.06,
+    description: 'Alta densidad por tonelada; optimizada para bodega granera, tolva ferroviaria o volquete.',
+  },
+  liquid_bulk: {
+    label: 'Granel líquido / Cisterna e ISO-Tank',
+    costMultiplier: 1.24,
+    co2Multiplier: 1.08,
+    description: 'Aceites, graneles líquidos alimentarios o químicos en tanque/flexitank o buque cisterna.',
+  },
+  oversized: {
+    label: 'Carga de proyecto / Sobredimensionada (OOG)',
+    costMultiplier: 1.48,
+    co2Multiplier: 1.2,
+    description: 'Maquinaria pesada, aerogeneradores o piezas fuera de gálibo (Breakbulk / Flat-Rack).',
+  },
+  automotive: {
+    label: 'Automoción / Vehículos y maquinaria rodada',
+    costMultiplier: 1.18,
+    co2Multiplier: 1.06,
+    description: 'Vehículos terminados o maquinaria autopropulsada óptima para buque Ro-Ro o portavehículos.',
   },
   high_value: {
-    label: 'Alto valor / Electrónica urgente',
+    label: 'Alto valor / Electrónica y envío urgente',
     costMultiplier: 1.25,
     co2Multiplier: 1.02,
-    description: 'Prioriza menor tiempo de tránsito y menor número de manipulaciones.',
+    description: 'Prioriza menor tiempo de tránsito, seguridad reforzada y mínimas manipulaciones.',
   },
 };
 
@@ -383,13 +444,13 @@ export const LOAD_TYPE_META: Record<
   FCL: {
     label: 'FCL · Contenedor completo',
     shortLabel: 'FCL',
-    scope: 'Marítimo / Ferroviario',
+    scope: 'Marítimo / Rail',
     description: 'Contenedor exclusivo (20\'/40\'). Menor tiempo de escala (CY/CY) sin consolidación CFS.',
   },
   LCL: {
     label: 'LCL · Grupaje marítimo / rail',
     shortLabel: 'LCL',
-    scope: 'Marítimo / Ferroviario',
+    scope: 'Marítimo / Rail',
     description: 'Carga consolidada compartida. Requiere desconsolidación en almacén CFS (+48 h y transbordos).',
   },
   FTL: {
@@ -404,9 +465,33 @@ export const LOAD_TYPE_META: Record<
     scope: 'Carretera',
     description: 'Carga parcial paletizada con paso por plataforma cross-dock regional (+transbordo y +horas).',
   },
+  DRY_BULK: {
+    label: 'Granel sólido (Bodega / Tolva / Volquete)',
+    shortLabel: 'Granel Sólido',
+    scope: 'Buque / Rail / Bañera',
+    description: 'Mercancía sin envasar (cereal, mineral, fertilizante, chatarra) cargada a granel en bodega o tolva. Permite FAS.',
+  },
+  LIQUID_BULK: {
+    label: 'Granel líquido (Cisterna / ISO-Tank)',
+    shortLabel: 'Granel Líquido',
+    scope: 'Tanque / Cisterna',
+    description: 'Fluidos en buque tanque, contenedor ISO-Tank o camión cisterna con bombeo especializado. Permite FAS.',
+  },
+  BREAKBULK: {
+    label: 'Breakbulk / Carga general no contenerizada',
+    shortLabel: 'Breakbulk',
+    scope: 'Muelle / Góndola',
+    description: 'Bultos pesados, bobinas o carga de proyecto manipulada pieza a pieza con grúa en muelle. Permite FAS.',
+  },
+  RORO: {
+    label: 'Ro-Ro · Carga rodada / Semirremolques',
+    shortLabel: 'Ro-Ro',
+    scope: 'Rampa Buque / Portavehículos',
+    description: 'Vehículos, remolques o maquinaria sobre ruedas que embarcan por rampa con operativa portuaria ágil.',
+  },
   AIR_EXPRESS: {
     label: 'Air Express / ULD Prioritario',
-    shortLabel: 'Express',
+    shortLabel: 'Air Express',
     scope: 'Aéreo',
     description: 'Aceptación prioritaria en aeropuerto (~8 h despacho frente a ~16 h en carga consolidada).',
   },

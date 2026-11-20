@@ -347,7 +347,7 @@ export interface ExamBankCaseItem {
   destinationLng: number;
   destinationRegion: 'UE' | 'MENA' | 'América' | 'Asia';
   productName: string;
-  cargoType: 'general' | 'refrigerated' | 'hazmat' | 'high_value' | 'heavy_bulk';
+  cargoType: import('../types/logistics').CargoType;
   weightKg: number;
   volumeM3: number;
   maxBudgetEur: number;

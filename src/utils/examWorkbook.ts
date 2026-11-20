@@ -49,6 +49,10 @@ const VALID_LOAD_UNITS = new Set<LabLoadUnit>([
   'FTL',
   'LCL',
   'LTL',
+  'DRY_BULK',
+  'LIQUID_BULK',
+  'BREAKBULK',
+  'RORO',
   'AIR_ULD',
 ]);
 
@@ -124,8 +128,14 @@ export function suggestRecommendedUnits(
   distKm: number
 ): LabLoadUnit[] {
   if (maxDays <= 5 && weightKg <= 4500 && distKm > 1200) return ['AIR_ULD'];
-  if (cargoType === 'refrigerated') {
+  if (cargoType === 'liquid_bulk') return distKm < 1800 ? ['LIQUID_BULK', 'FCL_20'] : ['LIQUID_BULK'];
+  if (cargoType === 'oversized') return distKm < 2400 ? ['BREAKBULK', 'FTL'] : ['BREAKBULK'];
+  if (cargoType === 'automotive') return distKm < 2400 ? ['RORO', 'FTL'] : ['RORO'];
+  if (cargoType === 'refrigerated' || cargoType === 'pharma' || cargoType === 'perishable') {
     return distKm < 2400 ? ['REEFER_40', 'FTL'] : ['REEFER_40'];
+  }
+  if (cargoType === 'heavy_bulk' && weightKg >= 20000) {
+    return distKm < 2400 ? ['DRY_BULK', 'FCL_20', 'FTL'] : ['DRY_BULK', 'FCL_20'];
   }
   if (weightKg <= 6500 && volumeM3 <= 18) {
     return distKm < 2400 ? ['LCL', 'LTL'] : ['LCL'];
@@ -144,7 +154,7 @@ export function suggestRecommendedIncoterms(
 ): Ra2IncotermCode[] {
   if (isAir) return ['FCA', 'CPT', 'CIP', 'DAP', 'DDP'];
   if (origRegion === 'UE' && destRegion === 'UE' && distKm < 2400) {
-    return ['DAP', 'DPU', 'FCA', 'CPT', 'DDP'];
+    return ['DAP', 'DPU', 'FCA', 'CPT', 'EXW', 'DDP'];
   }
   return ['FOB', 'CFR', 'CIF', 'FCA', 'CIP', 'DAP'];
 }
@@ -219,8 +229,23 @@ export function resolveCitySeedForExam(
 
 function parseCargoType(raw: unknown): CargoType {
   const v = normalizeText(raw);
-  if (v.includes('refrig') || v.includes('frio') || v.includes('reefer') || v.includes('pereced')) {
+  if (v.includes('pharma') || v.includes('farma') || v.includes('vacun') || v.includes('biotech') || v.includes('gdp')) {
+    return 'pharma';
+  }
+  if (v.includes('perish') || v.includes('pereced') || v.includes('fruta') || v.includes('flor') || v.includes('agro')) {
+    return 'perishable';
+  }
+  if (v.includes('refrig') || v.includes('frio') || v.includes('reefer') || v.includes('congel')) {
     return 'refrigerated';
+  }
+  if (v.includes('liquid') || v.includes('cisterna') || v.includes('tank') || v.includes('aceite') || v.includes('vino')) {
+    return 'liquid_bulk';
+  }
+  if (v.includes('oversiz') || v.includes('sobredim') || v.includes('oog') || v.includes('proyect') || v.includes('breakbulk') || v.includes('turbina')) {
+    return 'oversized';
+  }
+  if (v.includes('auto') || v.includes('vehic') || v.includes('coche') || v.includes('roro') || v.includes('ro-ro')) {
+    return 'automotive';
   }
   if (v.includes('hazmat') || v.includes('peligr') || v.includes('adr') || v.includes('imdg')) {
     return 'hazmat';
@@ -228,7 +253,7 @@ function parseCargoType(raw: unknown): CargoType {
   if (v.includes('high') || v.includes('alto') || v.includes('urgent') || v.includes('valor') || v.includes('electr')) {
     return 'high_value';
   }
-  if (v.includes('heavy') || v.includes('pesad') || v.includes('maquin') || v.includes('acero') || v.includes('bulk')) {
+  if (v.includes('heavy') || v.includes('pesad') || v.includes('maquin') || v.includes('acero') || v.includes('bulk') || v.includes('granel')) {
     return 'heavy_bulk';
   }
   return 'general';
@@ -255,6 +280,10 @@ function parseLoadUnitsList(raw: unknown): LabLoadUnit[] | null {
       if (clean === '20FCL' || clean === 'FCL20') return 'FCL_20';
       if (clean === '40FCL' || clean === 'FCL40') return 'FCL_40';
       if (clean === '40REEFER' || clean === 'REEFER40' || clean === 'REEFER') return 'REEFER_40';
+      if (clean === 'GRANEL' || clean === 'GRANEL_SOLIDO' || clean === 'BULK' || clean === 'DRYBULK') return 'DRY_BULK';
+      if (clean === 'GRANEL_LIQUIDO' || clean === 'CISTERNA' || clean === 'ISOTANK' || clean === 'LIQUIDBULK') return 'LIQUID_BULK';
+      if (clean === 'BREAK_BULK' || clean === 'OOG' || clean === 'PROYECTO') return 'BREAKBULK';
+      if (clean === 'RO_RO' || clean === 'RODADA') return 'RORO';
       if (clean === 'AIR' || clean === 'AIRULD' || clean === 'ULD') return 'AIR_ULD';
       return clean;
     })
@@ -474,11 +503,11 @@ export function downloadExamExcelTemplate(sampleRowsCount = 20): void {
   const instructions = [
     { Campo: 'origen_ciudad / destino_ciudad', Descripcion: 'Nombre de ciudad (más de 400 ciudades globales reconocidas automáticamente).', Ejemplo: 'Zaragoza / Duisburgo / Shanghái' },
     { Campo: 'origen_lat / origen_lng (opcional)', Descripcion: 'Solo necesario si quieres usar un polígono o ciudad que no esté en el catálogo.', Ejemplo: '41.6488 / -0.8891' },
-    { Campo: 'tipo_carga', Descripcion: 'Valores admitidos: general, refrigerated, hazmat, high_value, heavy_bulk', Ejemplo: 'refrigerated' },
+    { Campo: 'tipo_carga', Descripcion: 'Valores admitidos: general, perishable, refrigerated, pharma, hazmat, heavy_bulk, liquid_bulk, oversized, automotive, high_value', Ejemplo: 'liquid_bulk' },
     { Campo: 'peso_kg / volumen_m3', Descripcion: 'Números positivos en kg y m³.', Ejemplo: '18500 / 48' },
     { Campo: 'presupuesto_eur / plazo_dias', Descripcion: 'Topes máximos que el alumno no debe superar.', Ejemplo: '4600 / 7' },
     { Campo: 'incoterms_validos (opcional)', Descripcion: 'Lista separada por comas entre los 11 Incoterms 2020. Si se deja vacío se sugieren los óptimos.', Ejemplo: 'FCA,DAP,CPT' },
-    { Campo: 'unidades_validas (opcional)', Descripcion: 'FCL_20, FCL_40, REEFER_40, FTL, LCL, LTL, AIR_ULD. Si se deja vacío se auto-calcula.', Ejemplo: 'FCL_40,FTL' },
+    { Campo: 'unidades_validas (opcional)', Descripcion: 'FCL_20, FCL_40, REEFER_40, FTL, LCL, LTL, DRY_BULK, LIQUID_BULK, BREAKBULK, RORO, AIR_ULD.', Ejemplo: 'DRY_BULK,FCL_20' },
   ];
 
   const wb = XLSX.utils.book_new();

@@ -295,10 +295,15 @@ export async function composeMultimodalAlternatives(
           subtitle: summarizeSeaPortChain(sea),
           chosenLegs: legs,
           chargeableWeightKg: sea.chargeableWeightKg,
-          recommendedFor:
-            resolveEffectiveLoadType(cargo, 'sea') === 'FCL'
-              ? 'Cadena FCL puerta a puerta vía terminal marítima regular'
-              : 'Consolidado LCL con acarreos terrestres y transbordos integrados',
+          recommendedFor: (() => {
+            const resolvedSeaLoad = resolveEffectiveLoadType(cargo, 'sea');
+            if (resolvedSeaLoad === 'FCL') return 'Cadena FCL puerta a puerta vía terminal marítima regular';
+            if (resolvedSeaLoad === 'DRY_BULK') return 'Cadena intermodal de granel sólido (tolva/bañera + bodega)';
+            if (resolvedSeaLoad === 'LIQUID_BULK') return 'Cadena multimodal en cisterna / ISO-Tank';
+            if (resolvedSeaLoad === 'BREAKBULK') return 'Cadena especial Breakbulk / carga de proyecto en muelle';
+            if (resolvedSeaLoad === 'RORO') return 'Cadena Ro-Ro rodada puerta a puerto';
+            return 'Consolidado LCL con acarreos terrestres y transbordos integrados';
+          })(),
           cargo,
           effectiveLoadType: resolveEffectiveLoadType(cargo, 'sea'),
           extraTransfers: Math.max(0, sea.transfersCount - (sea.legs.length - 1)),
@@ -358,5 +363,5 @@ export async function composeMultimodalAlternatives(
     ];
   }
 
-  return out.slice(0, 2);
+  return out.slice(0, 3);
 }

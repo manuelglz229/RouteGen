@@ -105,6 +105,7 @@ import {
   TeacherLiveDashboard,
 } from './LiveClassroomPanels';
 import { analyzeLabLegsIncoterm } from '../utils/incotermRouteOverlay';
+import { EvaluatedIncotermRouteMap } from './EvaluatedIncotermRouteMap';
 
 interface Ra2LabViewProps {
   currentUser: RouteGenUser;
@@ -206,6 +207,10 @@ const LOAD_UNIT_OPTIONS: Array<{
   { id: 'FTL', label: 'Camión Completo (FTL)', desc: 'Tráiler dedicado · hasta 82 m³ / 24,5 t' },
   { id: 'LCL', label: 'Grupaje Barco/Tren (LCL)', desc: 'Tarifa por peso/volumen (W/M)' },
   { id: 'LTL', label: 'Grupaje Palés Carretera (LTL)', desc: 'Carga parcial consolidada por peso/vol.' },
+  { id: 'DRY_BULK', label: 'Granel Sólido (Bodega / Tolva / Bañera)', desc: 'Cereal, mineral o áridos sin envasar · permite FAS' },
+  { id: 'LIQUID_BULK', label: 'Granel Líquido (Cisterna / ISO-Tank)', desc: 'Aceites o líquidos en tanque o buque cisterna · permite FAS' },
+  { id: 'BREAKBULK', label: 'Carga General Breakbulk / Proyecto OOG', desc: 'Maquinaria pesada o piezas con grúa en muelle · permite FAS' },
+  { id: 'RORO', label: 'Carga Rodada (Buque Ro-Ro / Portavehículos)', desc: 'Vehículos y semirremolques por rampa portuaria' },
   { id: 'AIR_ULD', label: 'Contenedor Aéreo (ULD)', desc: 'Carga rápida · equivalencia 1 m³ = 167 kg' },
 ];
 
@@ -712,23 +717,32 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
             },
           ];
     setHubDictionary((prev) => {
-      const next = {
-        ...prev,
-        [room.originHub.id]: room.originHub,
-        [room.destinationHub.id]: room.destinationHub,
-      };
+      const candidates: Ra2Hub[] = [room.originHub, room.destinationHub];
       for (const c of casesList) {
-        if (c.originHub) next[c.originHub.id] = c.originHub;
-        if (c.destinationHub) next[c.destinationHub.id] = c.destinationHub;
+        if (c.originHub) candidates.push(c.originHub);
+        if (c.destinationHub) candidates.push(c.destinationHub);
+      }
+      const hasNewHub = candidates.some((h) => h && !prev[h.id]);
+      if (!hasNewHub) return prev;
+      const next = { ...prev };
+      for (const h of candidates) {
+        if (h) next[h.id] = h;
       }
       return next;
     });
     const roomMissions = casesList.map((c) => c.mission);
     const roomMissionIds = new Set(roomMissions.map((m) => m.id));
-    setMissionsList((prev) => [
-      ...roomMissions,
-      ...prev.filter((m) => !roomMissionIds.has(m.id) && !m.isProcedural),
-    ]);
+    setMissionsList((prev) => {
+      const existingIds = new Set(prev.map((m) => m.id));
+      const allAlreadyRegistered =
+        roomMissions.every((m) => existingIds.has(m.id)) &&
+        prev.length >= roomMissions.length;
+      if (allAlreadyRegistered) return prev;
+      return [
+        ...roomMissions,
+        ...prev.filter((m) => !roomMissionIds.has(m.id) && !m.isProcedural),
+      ];
+    });
   }, []);
 
   const loadLiveCaseByIndex = useCallback(
@@ -1015,8 +1029,14 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
     };
   }, [postEvalMenuOpen]);
 
-  // Reset decisions neutrally whenever mission changes (do NOT pre-fill the right answer!)
+  const lastResetKeyRef = useRef<string | null>(null);
+  const activeMissionResetKey = `${activeMission.id}::${liveRole}::${activeLiveCaseIndex}`;
+
+  // Reset decisions neutrally ONLY when mission / live case actually changes (do NOT reset on room:state heartbeats)
   useEffect(() => {
+    if (lastResetKeyRef.current === activeMissionResetKey) return;
+    lastResetKeyRef.current = activeMissionResetKey;
+
     setIncoterm(null);
     setLoadUnit(null);
     setStep1Error(null);
@@ -1042,7 +1062,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
             originHub?.city || 'Origen'
           }.`
     );
-  }, [activeMission]);
+  }, [activeMissionResetKey, activeMission, hubDictionary]);
 
   const handleStartRandomGame = () => {
     clearSpawnTimers();
@@ -3514,6 +3534,13 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                       </span>
                     </div>
                   )}
+
+                  <EvaluatedIncotermRouteMap
+                    report={report}
+                    mission={activeMission}
+                    hubDictionary={hubDictionary}
+                    chosenIncoterm={effectiveIncoterm}
+                  />
 
                   <div className="overflow-x-auto border border-slate-200 rounded-xl">
                     <table className="w-full text-left text-xs border-collapse">

@@ -468,10 +468,19 @@ export async function calculateRoadAlternatives(
         id: altId,
         mode: 'road',
         label: `Carretera · ${variantLabel}`,
-        subtitle:
+        subtitle: `${
           effectiveLoad === 'FTL'
-            ? `Camión completo FTL · ${stopNotes.join(' · ')}`
-            : `Grupaje paletizado LTL · ${stopNotes.join(' · ')}`,
+            ? 'Camión completo FTL'
+            : effectiveLoad === 'DRY_BULK'
+              ? 'Bañera / Volquete Granel Sólido'
+              : effectiveLoad === 'LIQUID_BULK'
+                ? 'Camión Cisterna / ISO-Tank'
+                : effectiveLoad === 'BREAKBULK'
+                  ? 'Góndola / Plataforma Breakbulk'
+                  : effectiveLoad === 'RORO'
+                    ? 'Portavehículos / Semirremolque Ro-Ro'
+                    : 'Grupaje paletizado LTL'
+        } · ${stopNotes.join(' · ')}`,
         variantLabel,
         variantIndex: idx,
         effectiveLoadType: effectiveLoad,

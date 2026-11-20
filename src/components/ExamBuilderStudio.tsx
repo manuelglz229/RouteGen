@@ -41,10 +41,15 @@ import {
 
 const CARGO_LABELS: Record<CargoType, string> = {
   general: 'Carga General',
-  refrigerated: 'Refrigerada',
+  perishable: 'Perecederos / Agro',
+  refrigerated: 'Refrigerada (Reefer)',
+  pharma: 'Farma / Biotech (GDP)',
   hazmat: 'ADR / Peligrosa',
+  heavy_bulk: 'Granel Sólido / Acero',
+  liquid_bulk: 'Granel Líquido / Cisterna',
+  oversized: 'Proyecto / OOG',
+  automotive: 'Automoción / Ro-Ro',
   high_value: 'Alto Valor / Urgente',
-  heavy_bulk: 'Pesada / Maquinaria',
 };
 
 const LOAD_UNITS: Array<{ id: LabLoadUnit; label: string }> = [
@@ -54,6 +59,10 @@ const LOAD_UNITS: Array<{ id: LabLoadUnit; label: string }> = [
   { id: 'FTL', label: 'Camión FTL' },
   { id: 'LCL', label: 'Grupaje LCL' },
   { id: 'LTL', label: 'Grupaje LTL' },
+  { id: 'DRY_BULK', label: 'Granel Sólido' },
+  { id: 'LIQUID_BULK', label: 'Granel Líquido' },
+  { id: 'BREAKBULK', label: 'Breakbulk OOG' },
+  { id: 'RORO', label: 'Ro-Ro Rodada' },
   { id: 'AIR_ULD', label: 'Aéreo ULD' },
 ];
 

@@ -35,7 +35,11 @@ import {
   RA2_INCOTERMS,
   type Ra2IncotermCode,
 } from '../data/ra2Cases';
-import { analyzeRouteIncoterm } from '../utils/incotermRouteOverlay';
+import {
+  analyzeRouteIncoterm,
+  evaluateSimulatorIncotermEligibility,
+  type SimulatorIncotermEligibilitySummary,
+} from '../utils/incotermRouteOverlay';
 import { LiveNewsCheckCard, RiskAlertBadges, RiskAlertList } from './RouteRiskAndNewsPanel';
 import { saveRouteFavorite } from '../utils/freightAuth';
 
@@ -54,6 +58,8 @@ interface RouteComparatorProps {
   onSelectTransferStop?: (routeId: string, legId: string) => void;
   selectedIncoterm?: Ra2IncotermCode | null;
   onSelectIncoterm?: (code: Ra2IncotermCode | null) => void;
+  incotermEligibility?: SimulatorIncotermEligibilitySummary;
+  incotermNotice?: string | null;
   isCalculating: boolean;
   onCloseDrawer?: () => void;
   onEditRoute?: () => void;
@@ -61,7 +67,27 @@ interface RouteComparatorProps {
 }
 
 type SortKey = 'default' | 'fastest' | 'greenest';
-type CapacityFilterKey = 'all' | 'FCL' | 'LCL' | 'FTL' | 'LTL' | 'high_teu';
+type CapacityFilterKey =
+  | 'all'
+  | 'FCL'
+  | 'LCL'
+  | 'FTL'
+  | 'LTL'
+  | 'DRY_BULK'
+  | 'LIQUID_BULK'
+  | 'BREAKBULK'
+  | 'RORO'
+  | 'high_teu';
+
+function formatLoadBadge(loadType?: string): string {
+  if (!loadType) return 'Estándar';
+  if (loadType === 'AIR_EXPRESS') return 'AIR EXPRESS';
+  if (loadType === 'DRY_BULK') return 'GRANEL SÓLIDO';
+  if (loadType === 'LIQUID_BULK') return 'GRANEL LÍQUIDO';
+  if (loadType === 'BREAKBULK') return 'BREAKBULK';
+  if (loadType === 'RORO') return 'RO-RO';
+  return loadType;
+}
 
 interface ComparatorTransferStop {
   index: number;
@@ -157,6 +183,8 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
   onSelectTransferStop,
   selectedIncoterm = null,
   onSelectIncoterm,
+  incotermEligibility,
+  incotermNotice,
   isCalculating,
   onCloseDrawer,
   onEditRoute,
@@ -334,6 +362,17 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
       origin,
       destination
     );
+    const resolvedEligibility =
+      incotermEligibility ||
+      evaluateSimulatorIncotermEligibility({
+        origin,
+        destination,
+        loadType: cargo?.loadType,
+        focusMode,
+        route: selectedRoute,
+        routes: alternatives,
+        selectedIncoterm,
+      });
 
     return (
       <aside className="fixed inset-x-0 bottom-0 top-14 z-40 bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 flex flex-col overflow-hidden lg:static lg:inset-auto lg:z-auto lg:rounded-none lg:shadow-none lg:border-t-0 lg:w-full lg:h-full">
@@ -403,9 +442,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                   </h3>
                   {selectedRoute.effectiveLoadType && (
                     <span className="px-2 py-0.5 rounded-md bg-[#EFF4FF] text-[#1A4CE0] text-[10px] font-bold">
-                      {selectedRoute.effectiveLoadType === 'AIR_EXPRESS'
-                        ? 'AIR EXPRESS'
-                        : selectedRoute.effectiveLoadType}
+                      {formatLoadBadge(selectedRoute.effectiveLoadType)}
                     </span>
                   )}
                 </div>
@@ -616,11 +653,16 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                   className="px-2.5 py-1 rounded-xl bg-[#F3F5F8] border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                 >
                   <option value="">Sin Incoterm</option>
-                  {RA2_INCOTERMS.map((inc) => (
-                    <option key={inc.code} value={inc.code}>
-                      {inc.code} · {INCOTERM_BREAKDOWNS[inc.code].fullName}
-                    </option>
-                  ))}
+                  {RA2_INCOTERMS.map((inc) => {
+                    const elig = resolvedEligibility.byCode[inc.code];
+                    const allowed = elig ? elig.allowed : true;
+                    return (
+                      <option key={inc.code} value={inc.code} disabled={!allowed}>
+                        {inc.code} · {INCOTERM_BREAKDOWNS[inc.code].fullName}
+                        {!allowed ? ' (No aplica)' : ''}
+                      </option>
+                    );
+                  })}
                 </select>
               ) : selectedIncoterm ? (
                 <span className="px-2 py-0.5 rounded-lg bg-[#EFF4FF] text-[#1A4CE0] text-xs font-bold">
@@ -629,14 +671,27 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
               ) : null}
             </div>
 
+            {incotermNotice && (
+              <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                <span>{incotermNotice}</span>
+              </div>
+            )}
+
             {!incotermAnalysis ? (
-              <p className="text-[11px] text-slate-500 leading-snug">
-                Elige un Incoterm (ej. <strong className="text-slate-700">FOB</strong>,{' '}
-                <strong className="text-slate-700">CPT</strong>,{' '}
-                <strong className="text-slate-700">CIF</strong> o{' '}
-                <strong className="text-slate-700">DAP</strong>) para marcar en el mapa y en cada
-                tramo dónde pasan riesgo y coste de vendedor a comprador.
-              </p>
+              <div className="space-y-1 text-[11px] text-slate-500 leading-snug">
+                <p>
+                  {resolvedEligibility.recommendedHint} Elige un Incoterm válido para marcar en el
+                  mapa y en cada tramo dónde pasan riesgo y coste.
+                </p>
+                {resolvedEligibility.blockedItems.length > 0 && (
+                  <p className="text-[10px] text-slate-500">
+                    <strong className="text-slate-700">Bloqueados en esta ruta:</strong>{' '}
+                    {resolvedEligibility.blockedItems.map((b) => b.code).join(', ')}.{' '}
+                    {resolvedEligibility.blockedItems[0].reason}
+                  </p>
+                )}
+              </div>
             ) : (
               <div className="space-y-2">
                 {incotermAnalysis.compatibilityWarning && (
@@ -1000,6 +1055,26 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
               )}
             </div>
 
+            {selectedIncoterm && (
+              <div className="px-2.5 py-1.5 rounded-xl bg-[#EFF4FF] border border-[#1A4CE0]/20 text-[11px] text-[#153DB8] flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold min-w-0">
+                  <Scale className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">
+                    Regla {selectedIncoterm} activa · rutas incompatibles bloqueadas
+                  </span>
+                </span>
+                {onSelectIncoterm && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectIncoterm(null)}
+                    className="font-bold text-[#1A4CE0] hover:underline shrink-0 cursor-pointer"
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+            )}
+
             {selectedRoute && selectedRoute.feasible && (
               <LiveNewsCheckCard
                 originLabel={origin.name}
@@ -1043,6 +1118,10 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
               { key: 'LCL', label: 'LCL' },
               { key: 'FTL', label: 'FTL' },
               { key: 'LTL', label: 'LTL' },
+              { key: 'DRY_BULK', label: 'Granel Sólido' },
+              { key: 'LIQUID_BULK', label: 'Granel Líquido' },
+              { key: 'BREAKBULK', label: 'Breakbulk' },
+              { key: 'RORO', label: 'Ro-Ro' },
               { key: 'high_teu', label: 'Buque >5k TEU' },
             ] as const
           ).map((f) => {
@@ -1124,9 +1203,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                       </span>
                       {alt.effectiveLoadType && (
                         <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                          {alt.effectiveLoadType === 'AIR_EXPRESS'
-                            ? 'EXPRESS'
-                            : alt.effectiveLoadType}
+                          {formatLoadBadge(alt.effectiveLoadType)}
                         </span>
                       )}
                     </div>

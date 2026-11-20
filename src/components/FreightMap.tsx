@@ -43,7 +43,9 @@ import {
 import { RA2_INCOTERMS, type Ra2IncotermCode } from '../data/ra2Cases';
 import {
   analyzeRouteIncoterm,
+  evaluateSimulatorIncotermEligibility,
   type RouteIncotermNodeStatus,
+  type SimulatorIncotermEligibilitySummary,
 } from '../utils/incotermRouteOverlay';
 import { useMapAppearance, type MapPresetId } from '../utils/mapStyleConfig';
 import { MapConfigPopover } from './MapConfigPopover';
@@ -59,6 +61,8 @@ interface FreightMapProps {
   focusMode: TransportMode | 'all';
   selectedIncoterm?: Ra2IncotermCode | null;
   onSelectIncoterm?: (code: Ra2IncotermCode | null) => void;
+  incotermEligibility?: SimulatorIncotermEligibilitySummary;
+  incotermNotice?: string | null;
   onSelectRoute: (routeId: string) => void;
   onHighlightLeg?: (legId: string | null) => void;
   onFocusModeChange: (mode: TransportMode | 'all') => void;
@@ -509,6 +513,8 @@ export const FreightMap: React.FC<FreightMapProps> = ({
   focusMode,
   selectedIncoterm = null,
   onSelectIncoterm,
+  incotermEligibility,
+  incotermNotice,
   onSelectRoute,
   onHighlightLeg,
   onFocusModeChange,
@@ -535,6 +541,19 @@ export const FreightMap: React.FC<FreightMapProps> = ({
   const transferStops = React.useMemo(
     () => extractRouteTransferStops(selectedRoute),
     [selectedRoute]
+  );
+  const resolvedEligibility = React.useMemo(
+    () =>
+      incotermEligibility ||
+      evaluateSimulatorIncotermEligibility({
+        origin,
+        destination,
+        focusMode,
+        route: selectedRoute || null,
+        routes: alternatives,
+        selectedIncoterm,
+      }),
+    [incotermEligibility, origin, destination, focusMode, selectedRoute, alternatives, selectedIncoterm]
   );
   const incotermAnalysis = React.useMemo(
     () => analyzeRouteIncoterm(selectedRoute, selectedIncoterm, origin, destination),
@@ -714,24 +733,49 @@ export const FreightMap: React.FC<FreightMapProps> = ({
                   </button>
                   {RA2_INCOTERMS.map((inc) => {
                     const active = selectedIncoterm === inc.code;
+                    const elig = resolvedEligibility.byCode[inc.code];
+                    const allowed = elig ? elig.allowed : true;
                     return (
                       <button
                         key={inc.code}
                         type="button"
+                        disabled={!allowed}
+                        title={
+                          !allowed
+                            ? elig.reason
+                            : elig?.expertTip || `Aplicar ${inc.code}`
+                        }
                         onClick={() => {
                           onSelectIncoterm(inc.code);
                           setIncotermMenuOpen(false);
                         }}
-                        className={`py-1.5 px-2 rounded-lg border text-[11px] font-mono font-bold cursor-pointer transition-colors ${
-                          active
-                            ? 'bg-[#1A4CE0] border-[#1A4CE0] text-white'
-                            : 'bg-white border-slate-200 text-slate-800 hover:border-[#1A4CE0]'
+                        className={`py-1.5 px-2 rounded-lg border text-[11px] font-mono font-bold transition-colors ${
+                          !allowed
+                            ? 'bg-slate-100 border-slate-200 text-slate-400 line-through opacity-55 cursor-not-allowed'
+                            : active
+                              ? 'bg-[#1A4CE0] border-[#1A4CE0] text-white cursor-pointer'
+                              : 'bg-white border-slate-200 text-slate-800 hover:border-[#1A4CE0] cursor-pointer'
                         }`}
                       >
                         {inc.code}
                       </button>
                     );
                   })}
+                </div>
+
+                <div className="p-2 rounded-xl bg-[#F8FAFC] border border-slate-200/80 text-[10px] text-slate-600 space-y-1">
+                  <div className="font-semibold text-slate-800">
+                    {resolvedEligibility.recommendedHint}
+                  </div>
+                  {resolvedEligibility.blockedItems.length > 0 && (
+                    <div className="text-slate-500 leading-snug">
+                      Bloqueados en esta ruta:{' '}
+                      <strong>
+                        {resolvedEligibility.blockedItems.map((b) => b.code).join(', ')}
+                      </strong>
+                      . {resolvedEligibility.blockedItems[0].reason}
+                    </div>
+                  )}
                 </div>
 
                 {incotermAnalysis && (
@@ -752,6 +796,13 @@ export const FreightMap: React.FC<FreightMapProps> = ({
           </div>
         )}
       </div>
+
+      {incotermNotice && !incotermMenuOpen && (
+        <div className="absolute top-16 left-3 right-3 sm:right-auto sm:max-w-md z-20 pointer-events-auto bg-amber-50/95 backdrop-blur-md border border-amber-200 rounded-xl px-3 py-2 shadow-sm text-[11px] text-amber-950 flex items-start gap-2">
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+          <span className="leading-snug">{incotermNotice}</span>
+        </div>
+      )}
 
       {/* Bottom Selected Route Summary + Live Incoterm Handoff Legend */}
       {selectedRoute && (

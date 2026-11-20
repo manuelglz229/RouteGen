@@ -765,7 +765,18 @@ export const INCOTERM_BREAKDOWNS: Record<Ra2IncotermCode, IncotermBreakdown> = {
   },
 };
 
-export type LabLoadUnit = 'FCL_20' | 'FCL_40' | 'LCL' | 'FTL' | 'LTL' | 'REEFER_40' | 'AIR_ULD';
+export type LabLoadUnit =
+  | 'FCL_20'
+  | 'FCL_40'
+  | 'LCL'
+  | 'FTL'
+  | 'LTL'
+  | 'REEFER_40'
+  | 'DRY_BULK'
+  | 'LIQUID_BULK'
+  | 'BREAKBULK'
+  | 'RORO'
+  | 'AIR_ULD';
 export type OutsourcingModel = 'own_fleet' | '3pl_forwarder' | '4pl_control_tower';
 
 export interface Ra2CarrierOption {
@@ -1969,7 +1980,15 @@ export function computeLabLegMetrics(
           ? 'LTL'
           : loadUnit === 'LCL'
             ? 'LCL'
-            : 'FCL') as 'AIR_EXPRESS' | 'FTL' | 'LTL' | 'LCL' | 'FCL',
+            : loadUnit === 'DRY_BULK'
+              ? 'DRY_BULK'
+              : loadUnit === 'LIQUID_BULK'
+                ? 'LIQUID_BULK'
+                : loadUnit === 'BREAKBULK'
+                  ? 'BREAKBULK'
+                  : loadUnit === 'RORO'
+                    ? 'RORO'
+                    : 'FCL') as import('../types/logistics').ShipmentLoadType,
     weightKg: mission.weightKg,
     volumeM3: mission.volumeM3,
     avoidTolls: false,
@@ -1981,8 +2000,7 @@ export function computeLabLegMetrics(
   const mappedMode = leg.mode === 'fluvial' ? 'sea' : leg.mode;
   const baseEst = estimateLegCostAndCo2(mappedMode, distanceKm, cargoSpec);
 
-  // Explicit container / groupage pricing factor so unit type materially drives cost
-  // beyond raw weight/volume (e.g., 20' vs 40' vs Reefer 40' vs FTL vs LCL vs LTL vs ULD)
+  // Explicit container / bulk / ro-ro / groupage pricing factor so unit type materially drives cost
   let unitCostMultiplier = 1.0;
   let unitFixedFeeEur = 0;
 
@@ -2027,6 +2045,20 @@ export function computeLabLegMetrics(
     const heavySurcharge = mission.weightKg > 12000 || mission.volumeM3 > 32 ? 1.22 : 1.0;
     unitCostMultiplier = 0.94 * heavySurcharge;
     unitFixedFeeEur = 60;
+  } else if (loadUnit === 'DRY_BULK') {
+    unitCostMultiplier = leg.mode === 'sea' || leg.mode === 'fluvial' ? 0.86 : 0.98;
+    unitFixedFeeEur = leg.mode === 'sea' ? 210 : 95;
+  } else if (loadUnit === 'LIQUID_BULK') {
+    const tanksNeeded = Math.max(1, Math.ceil(mission.volumeM3 / 26), Math.ceil(mission.weightKg / 24000));
+    unitCostMultiplier = 1.18 * tanksNeeded;
+    unitFixedFeeEur = (leg.mode === 'sea' ? 245 : 130) * tanksNeeded;
+  } else if (loadUnit === 'BREAKBULK') {
+    unitCostMultiplier = 1.38;
+    unitFixedFeeEur = leg.mode === 'sea' ? 360 : 190;
+  } else if (loadUnit === 'RORO') {
+    const unitsNeeded = Math.max(1, Math.ceil(mission.volumeM3 / 75), Math.ceil(mission.weightKg / 24000));
+    unitCostMultiplier = (leg.mode === 'sea' ? 1.14 : 1.02) * unitsNeeded;
+    unitFixedFeeEur = (leg.mode === 'sea' ? 140 : 75) * unitsNeeded;
   } else if (loadUnit === 'AIR_ULD') {
     const uldsNeeded = Math.max(
       1,
@@ -2232,15 +2264,23 @@ export function evaluateRa2Mission(input: Ra2EvaluationInput): Ra2EvaluationRepo
   const unitThcEur =
     loadUnit === 'REEFER_40'
       ? 240
-      : loadUnit === 'FCL_40'
-        ? 165
-        : loadUnit === 'FCL_20'
-          ? 125
-          : loadUnit === 'FTL'
-            ? 85
-            : loadUnit === 'AIR_ULD'
-              ? 155
-              : 105;
+      : loadUnit === 'BREAKBULK'
+        ? 280
+        : loadUnit === 'LIQUID_BULK'
+          ? 210
+          : loadUnit === 'FCL_40'
+            ? 165
+            : loadUnit === 'DRY_BULK'
+              ? 160
+              : loadUnit === 'RORO'
+                ? 130
+                : loadUnit === 'FCL_20'
+                  ? 125
+                  : loadUnit === 'FTL'
+                    ? 85
+                    : loadUnit === 'AIR_ULD'
+                      ? 155
+                      : 105;
   const thcCustomsEur =
     validLegs.length > 0 ? unitThcEur + transfersCount * 145 + (usesNonEur ? 290 : 0) : 0;
 
@@ -2281,9 +2321,12 @@ export function evaluateRa2Mission(input: Ra2EvaluationInput): Ra2EvaluationRepo
     canalSurchargeEur += 420;
   }
 
-  const riskInsuranceEur = Math.round(
-    baseFreightEur * (mission.cargoType === 'high_value' || mission.cargoType === 'hazmat' ? 0.055 : 0.025)
-  );
+  const highRiskCargo =
+    mission.cargoType === 'high_value' ||
+    mission.cargoType === 'hazmat' ||
+    mission.cargoType === 'pharma' ||
+    mission.cargoType === 'oversized';
+  const riskInsuranceEur = Math.round(baseFreightEur * (highRiskCargo ? 0.055 : 0.025));
 
   const greenPolicy =
     RA2_GREEN_POLICIES.find((g) => g.id === greenPolicyId) ?? RA2_GREEN_POLICIES[0];
@@ -2334,9 +2377,17 @@ export function evaluateRa2Mission(input: Ra2EvaluationInput): Ra2EvaluationRepo
       'Cuidado con EXW fuera de la UE: complica los trámites aduaneros de exportación. Mejor usar FCA.'
     );
   }
-  if (mission.cargoType === 'refrigerated' && (loadUnit === 'LCL' || loadUnit === 'LTL')) {
+  if (
+    (mission.cargoType === 'refrigerated' || mission.cargoType === 'pharma' || mission.cargoType === 'perishable') &&
+    (loadUnit === 'LCL' || loadUnit === 'LTL')
+  ) {
     compatibilityAlerts.push(
-      'Riesgo para mercancía refrigerada: evita compartir carga (LCL/LTL) para no romper la cadena de frío.'
+      'Riesgo para mercancía sensible a temperatura: evita compartir carga en grupaje (LCL/LTL) para no romper la cadena térmica.'
+    );
+  }
+  if (mission.cargoType === 'liquid_bulk' && loadUnit === 'DRY_BULK') {
+    compatibilityAlerts.push(
+      'Incompatibilidad física: un granel líquido requiere cisterna / ISO-Tank (Granel Líquido), nunca bodega de granel sólido.'
     );
   }
   if (
@@ -2370,7 +2421,12 @@ export function evaluateRa2Mission(input: Ra2EvaluationInput): Ra2EvaluationRepo
   };
 
   const excessiveRoad = onlyRoad && totalDistanceKm > 1500;
-  const airForHeavyBulk = hasAir && mission.weightKg > 5000 && mission.cargoType === 'heavy_bulk';
+  const airForHeavyBulk =
+    hasAir &&
+    mission.weightKg > 5000 &&
+    (mission.cargoType === 'heavy_bulk' ||
+      mission.cargoType === 'liquid_bulk' ||
+      mission.cargoType === 'oversized');
   const hazmatViolation = mission.cargoType === 'hazmat' && hasAir;
   const critB: Ra2CriterionResult = {
     criterion: RA2_CRITERIA[1],
@@ -2389,7 +2445,7 @@ export function evaluateRa2Mission(input: Ra2EvaluationInput): Ra2EvaluationRepo
     feedback: hazmatViolation
       ? 'Infracción grave: mercancía peligrosa restringida enviada por vía aérea.'
       : airForHeavyBulk
-        ? 'Ineficiencia grave: carga industrial pesada enviada por avión.'
+        ? 'Ineficiencia grave: carga pesada, granel o sobredimensionada enviada por avión.'
         : excessiveRoad
           ? 'Ruta de más de 1.500 km realizada íntegramente en camión.'
           : allCarriersMatched && validLegs.length > 0
@@ -2451,7 +2507,7 @@ export function evaluateRa2Mission(input: Ra2EvaluationInput): Ra2EvaluationRepo
     feedback: incotermSeaError
       ? `Incoterm ${incoterm} incompatible sin tramo marítimo o fluvial (FAS/FOB/CFR/CIF son solo acuáticos).`
       : incotermExwRisk
-        ? 'EXW fuera de la UE traslada el despacho de exportación al comprador.'
+        ? 'EXW fuera de la unión aduanera UE traslada el despacho de exportación al comprador.'
         : incotermOk
           ? `Incoterm ${incoterm} coherente con la modalidad de ruta.`
           : `Válido, aunque para esta operación convenía más ${mission.recommendedIncoterms.join(', ')}.`,
@@ -2484,10 +2540,14 @@ export function evaluateRa2Mission(input: Ra2EvaluationInput): Ra2EvaluationRepo
   };
 
   const loadUnitOk = mission.recommendedLoadUnits.includes(loadUnit);
-  const coldGroupageError = mission.cargoType === 'refrigerated' && (loadUnit === 'LCL' || loadUnit === 'LTL');
+  const coldGroupageError =
+    (mission.cargoType === 'refrigerated' || mission.cargoType === 'pharma' || mission.cargoType === 'perishable') &&
+    (loadUnit === 'LCL' || loadUnit === 'LTL');
   const impossibleLoadFit =
     ((loadUnit === 'LCL' || loadUnit === 'LTL') && (mission.weightKg > 8000 || mission.volumeM3 > 22)) ||
-    (loadUnit === 'AIR_ULD' && mission.weightKg > 4500);
+    (loadUnit === 'AIR_ULD' && mission.weightKg > 4500) ||
+    (mission.cargoType === 'liquid_bulk' && loadUnit === 'DRY_BULK') ||
+    (mission.cargoType === 'oversized' && (loadUnit === 'LCL' || loadUnit === 'LTL' || loadUnit === 'DRY_BULK'));
   const oversizedLoad =
     (loadUnit === 'FCL_40' || loadUnit === 'FTL' || loadUnit === 'REEFER_40') &&
     mission.weightKg <= 4000 &&
@@ -2512,12 +2572,12 @@ export function evaluateRa2Mission(input: Ra2EvaluationInput): Ra2EvaluationRepo
     feedback: hazmatViolation
       ? 'No se permite transporte aéreo para este tipo de mercancía peligrosa.'
       : coldGroupageError
-        ? 'Carga refrigerada incompatible con grupaje compartido (LCL/LTL).'
+        ? 'Mercancía térmica/perecedera incompatible con grupaje compartido (LCL/LTL).'
         : impossibleLoadFit
-          ? `El formato ${loadUnit.replace('_', ' ')} no admite ${mission.weightKg.toLocaleString('es-ES')} kg / ${mission.volumeM3} m³.`
+          ? `El formato ${loadUnit.replace('_', ' ')} es incompatible con esta naturaleza, peso (${mission.weightKg.toLocaleString('es-ES')} kg) o volumen (${mission.volumeM3} m³).`
           : loadUnitOk
             ? `Formato de carga ${loadUnit.replace('_', ' ')} adecuado para esta mercancía.`
-            : `Para este peso y volumen encajaba mejor: ${mission.recommendedLoadUnits.join(', ').replaceAll('_', ' ')}.`,
+            : `Para este peso, naturaleza y volumen encajaba mejor: ${mission.recommendedLoadUnits.join(', ').replaceAll('_', ' ')}.`,
   };
 
   const criteriaResults: Ra2CriterionResult[] = [

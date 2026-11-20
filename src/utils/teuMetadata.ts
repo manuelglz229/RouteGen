@@ -143,6 +143,10 @@ export const CARGO_CAPABILITY_LABELS: Record<CargoCapabilityTag, string> = {
   LCL: 'LCL (Grupaje)',
   FTL: 'FTL (Camión completo)',
   LTL: 'LTL (Palés/Grupaje)',
+  DRY_BULK: 'Granel Sólido',
+  LIQUID_BULK: 'Granel Líquido / ISO-Tank',
+  BREAKBULK: 'Breakbulk / Proyecto',
+  RORO: 'Ro-Ro (Carga rodada)',
   REEFER: 'Reefer (Frío)',
   ADR: 'ADR / IMDG',
   AIR_ULD: 'Aéreo ULD',
@@ -705,7 +709,7 @@ export function attachTeuMetaToAlternative(
   if (alt.mode === 'air') {
     caps.add('AIR_ULD');
   }
-  if (cargo.cargoType === 'refrigerated') caps.add('REEFER');
+  if (cargo.cargoType === 'refrigerated' || cargo.cargoType === 'pharma') caps.add('REEFER');
   if (cargo.cargoType === 'hazmat') caps.add('ADR');
 
   return {

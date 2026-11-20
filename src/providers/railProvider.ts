@@ -346,7 +346,15 @@ function buildIntermodalRailAlternative(params: {
     recommendedFor:
       effectiveLoad === 'FCL'
         ? 'Contenedor intermodal en tren bloque con mínima huella de carbono'
-        : 'Grupaje ferroviario LCL consolidado a través de terminales intermodales',
+        : effectiveLoad === 'DRY_BULK'
+          ? 'Vagón tolva ferroviario para granel sólido de alta densidad'
+          : effectiveLoad === 'LIQUID_BULK'
+            ? 'Vagón cisterna / ISO-Tank ferroviario'
+            : effectiveLoad === 'BREAKBULK'
+              ? 'Plataforma ferroviaria abierta para carga de proyecto / Breakbulk'
+              : effectiveLoad === 'RORO'
+                ? 'Autopista ferroviaria / vagón porta-vehículos'
+                : 'Grupaje ferroviario LCL consolidado a través de terminales intermodales',
   };
 }
 

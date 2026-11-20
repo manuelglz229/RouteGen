@@ -48,9 +48,26 @@ export function resolveEffectiveLoadType(
   const isFullUnitBySize = cargo.volumeM3 >= 18 || cargo.weightKg >= 12000;
 
   if (cargo.loadType === 'auto') {
+    if (cargo.cargoType === 'liquid_bulk') return 'LIQUID_BULK';
+    if (cargo.cargoType === 'oversized') return 'BREAKBULK';
+    if (cargo.cargoType === 'automotive') return 'RORO';
+    if (cargo.cargoType === 'heavy_bulk' && cargo.weightKg >= 20000) return 'DRY_BULK';
+
     if (mode === 'road') return isFullUnitBySize ? 'FTL' : 'LTL';
     if (mode === 'sea' || mode === 'rail') return isFullUnitBySize ? 'FCL' : 'LCL';
-    return cargo.cargoType === 'high_value' || cargo.weightKg <= 1500 ? 'AIR_EXPRESS' : 'LCL';
+    return cargo.cargoType === 'high_value' || cargo.cargoType === 'pharma' || cargo.weightKg <= 1500
+      ? 'AIR_EXPRESS'
+      : 'LCL';
+  }
+
+  if (
+    cargo.loadType === 'DRY_BULK' ||
+    cargo.loadType === 'LIQUID_BULK' ||
+    cargo.loadType === 'BREAKBULK' ||
+    cargo.loadType === 'RORO'
+  ) {
+    if (mode === 'air') return 'LCL';
+    return cargo.loadType;
   }
 
   if (mode === 'road') {
@@ -86,6 +103,146 @@ export function getLoadOperationalProfile(
   options: { isDrayage?: boolean } = {}
 ): LoadOperationalProfile {
   const effectiveLoad = resolveEffectiveLoadType(cargo, mode);
+
+  if (effectiveLoad === 'DRY_BULK') {
+    if (mode === 'sea') {
+      return {
+        effectiveLoadType: 'DRY_BULK',
+        dwellHours: 58,
+        extraTransfers: 0,
+        co2Factor: 0.92,
+        transitSpeedMultiplier: 1.08,
+        operationalSummary: 'Granelero Dry Bulk (bodega completa) · Carga/descarga en terminal granelera: 58 h',
+      };
+    }
+    if (mode === 'rail') {
+      return {
+        effectiveLoadType: 'DRY_BULK',
+        dwellHours: 14,
+        extraTransfers: 0,
+        co2Factor: 0.95,
+        transitSpeedMultiplier: 1.03,
+        operationalSummary: 'Vagón tolva granelero ferroviario · Carga por silo/pala: 14 h',
+      };
+    }
+    if (mode === 'road') {
+      return {
+        effectiveLoadType: 'DRY_BULK',
+        dwellHours: options.isDrayage ? 1.5 : 2.5,
+        extraTransfers: 0,
+        co2Factor: 1.04,
+        transitSpeedMultiplier: 1.02,
+        operationalSummary: options.isDrayage
+          ? 'Acarreo en bañera/volquete hacia puerto o terminal granelera'
+          : 'Bañera / volquete basculante granel sólido directo (2,5 h carga/descarga)',
+      };
+    }
+  }
+
+  if (effectiveLoad === 'LIQUID_BULK') {
+    if (mode === 'sea') {
+      return {
+        effectiveLoadType: 'LIQUID_BULK',
+        dwellHours: 42,
+        extraTransfers: 0,
+        co2Factor: 0.96,
+        transitSpeedMultiplier: 1.04,
+        operationalSummary: 'Buque tanque / ISO-Tank · Bombeo y limpieza en terminal líquida: 42 h',
+      };
+    }
+    if (mode === 'rail') {
+      return {
+        effectiveLoadType: 'LIQUID_BULK',
+        dwellHours: 14,
+        extraTransfers: 0,
+        co2Factor: 0.98,
+        transitSpeedMultiplier: 1.02,
+        operationalSummary: 'Vagón cisterna / ISO-Tank ferroviario · Trasvase controlado: 14 h',
+      };
+    }
+    if (mode === 'road') {
+      return {
+        effectiveLoadType: 'LIQUID_BULK',
+        dwellHours: options.isDrayage ? 1.5 : 2.5,
+        extraTransfers: 0,
+        co2Factor: 1.03,
+        transitSpeedMultiplier: 1.0,
+        operationalSummary: options.isDrayage
+          ? 'Acarreo en cisterna / chasis ISO-Tank a terminal'
+          : 'Camión cisterna dedicado puerta a puerta (bombeo: 2,5 h)',
+      };
+    }
+  }
+
+  if (effectiveLoad === 'BREAKBULK') {
+    if (mode === 'sea') {
+      return {
+        effectiveLoadType: 'BREAKBULK',
+        dwellHours: 64,
+        extraTransfers: 0,
+        co2Factor: 1.08,
+        transitSpeedMultiplier: 1.06,
+        operationalSummary: 'Carga general Breakbulk / Proyecto · Trincaje y grúa muelle: 64 h',
+      };
+    }
+    if (mode === 'rail') {
+      return {
+        effectiveLoadType: 'BREAKBULK',
+        dwellHours: 18,
+        extraTransfers: 0,
+        co2Factor: 1.06,
+        transitSpeedMultiplier: 1.05,
+        operationalSummary: 'Plataforma ferroviaria abierta / carga pesada suelta: 18 h',
+      };
+    }
+    if (mode === 'road') {
+      return {
+        effectiveLoadType: 'BREAKBULK',
+        dwellHours: options.isDrayage ? 2.0 : 3.5,
+        extraTransfers: 0,
+        co2Factor: 1.12,
+        transitSpeedMultiplier: 1.08,
+        operationalSummary: options.isDrayage
+          ? 'Acarreo especial en góndola / plataforma a muelle'
+          : 'Plataforma abierta / góndola Breakbulk directa (trincaje: 3,5 h)',
+      };
+    }
+  }
+
+  if (effectiveLoad === 'RORO') {
+    if (mode === 'sea') {
+      return {
+        effectiveLoadType: 'RORO',
+        dwellHours: 14,
+        extraTransfers: 0,
+        co2Factor: 1.05,
+        transitSpeedMultiplier: 0.94,
+        operationalSummary: 'Buque Ro-Ro / Autopista del Mar · Embarque rápido por rampa: 14 h',
+      };
+    }
+    if (mode === 'rail') {
+      return {
+        effectiveLoadType: 'RORO',
+        dwellHours: 8,
+        extraTransfers: 0,
+        co2Factor: 0.98,
+        transitSpeedMultiplier: 0.98,
+        operationalSummary: 'Autopista ferroviaria / vagón porta-vehículos: 8 h',
+      };
+    }
+    if (mode === 'road') {
+      return {
+        effectiveLoadType: 'RORO',
+        dwellHours: options.isDrayage ? 0.8 : 1.2,
+        extraTransfers: 0,
+        co2Factor: 1.02,
+        transitSpeedMultiplier: 1.0,
+        operationalSummary: options.isDrayage
+          ? 'Acceso directo por rampa de carga rodada a terminal Ro-Ro'
+          : 'Semirremolque / Portavehículos directo en rampa (1,2 h)',
+      };
+    }
+  }
 
   if (mode === 'road') {
     if (options.isDrayage) {
@@ -243,6 +400,23 @@ export function estimateLegCostAndCo2(
     billableTonnes = Math.max(rawChargeableTonnes, 14.0 * truckCount);
     modalityMultiplier = 0.92;
     extraLoadHandlingEur = options.isDrayage ? 20 : 60 * truckCount;
+  } else if (effectiveLoad === 'DRY_BULK') {
+    billableTonnes = Math.max(actualTonnes, mode === 'sea' ? 18.0 : 16.0);
+    modalityMultiplier = mode === 'sea' ? 0.72 : mode === 'rail' ? 0.78 : 0.96;
+    extraLoadHandlingEur = options.isDrayage ? 35 : mode === 'sea' ? 240 : 110;
+  } else if (effectiveLoad === 'LIQUID_BULK') {
+    billableTonnes = Math.max(actualTonnes, 16.0);
+    modalityMultiplier = mode === 'sea' ? 0.86 : 1.06;
+    extraLoadHandlingEur = options.isDrayage ? 55 : mode === 'sea' ? 290 : 145;
+  } else if (effectiveLoad === 'BREAKBULK') {
+    billableTonnes = Math.max(rawChargeableTonnes, 14.0);
+    modalityMultiplier = 1.34;
+    extraLoadHandlingEur = options.isDrayage ? 95 : mode === 'sea' ? 420 : 210;
+  } else if (effectiveLoad === 'RORO') {
+    const unitCount = Math.max(1, Math.ceil(cargo.volumeM3 / 75), Math.ceil(cargo.weightKg / 24000));
+    billableTonnes = Math.max(rawChargeableTonnes, 13.5 * unitCount);
+    modalityMultiplier = mode === 'sea' ? 1.12 : 0.96;
+    extraLoadHandlingEur = options.isDrayage ? 30 : mode === 'sea' ? 140 * unitCount : 75 * unitCount;
   } else if (effectiveLoad === 'LCL') {
     billableTonnes = rawChargeableTonnes;
     modalityMultiplier = 1.32;
@@ -414,6 +588,21 @@ export function formatContainerEquivalent(
   volumeM3: number,
   loadType: ShipmentLoadType = 'auto'
 ): string {
+  if (loadType === 'DRY_BULK') {
+    const tonnes = Math.round((weightKg / 1000) * 10) / 10;
+    return `Granel sólido · ${tonnes.toLocaleString('es-ES')} t en bodega / tolva / bañera`;
+  }
+  if (loadType === 'LIQUID_BULK') {
+    const tanks = Math.max(1, Math.ceil(volumeM3 / 26), Math.ceil(weightKg / 24000));
+    return `${tanks} × Cisterna / ISO-Tank (${volumeM3} m³ líquidos)`;
+  }
+  if (loadType === 'BREAKBULK') {
+    return 'Carga general Breakbulk / Proyecto OOG sobre muelle o góndola';
+  }
+  if (loadType === 'RORO') {
+    const units = Math.max(1, Math.ceil(volumeM3 / 75), Math.ceil(weightKg / 24000));
+    return `${units} × Unidad(es) rodada(s) en rampa Ro-Ro`;
+  }
   if (loadType === 'LCL') return 'Grupaje marítimo / rail (LCL)';
   if (loadType === 'LTL') return 'Carga parcial paletizada (LTL)';
   if (loadType === 'AIR_EXPRESS') return 'Contenedor ULD / Carga aérea prioritaria';
