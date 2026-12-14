@@ -51,6 +51,7 @@ import {
 } from '../types/logistics';
 import { useMapAppearance, type MapPresetId } from '../utils/mapStyleConfig';
 import {
+  CARGO_CAPABILITY_LABELS,
   getConnectionTeuInfo,
   getDynamicCapacityFilters,
   getDynamicCargoFilters,
@@ -58,6 +59,7 @@ import {
   getDynamicConnectionCargoOptions,
   getDynamicConnectionTradeOptions,
   getStructureTeuInfo,
+  getTrafficLevelMeta,
   matchesDynamicStructureFilters,
   TRADE_INTENSITY_META,
 } from '../utils/teuMetadata';
@@ -406,6 +408,7 @@ const ConnectionsPolylinesLayer: React.FC<ConnectionsPolylinesLayerProps> = ({
 const MapToolbarControls: React.FC<{
   onFitBounds: () => void;
   onLocateUser: () => void;
+  onUserZoom?: () => void;
   isLocatingUser: boolean;
   hasUserLocation: boolean;
   presetId: MapPresetId;
@@ -413,6 +416,7 @@ const MapToolbarControls: React.FC<{
 }> = ({
   onFitBounds,
   onLocateUser,
+  onUserZoom,
   isLocatingUser,
   hasUserLocation,
   presetId,
@@ -424,16 +428,17 @@ const MapToolbarControls: React.FC<{
     if (!map) return;
     const current = map.getZoom() ?? 6;
     map.setZoom(Math.max(2, Math.min(20, current + delta)));
+    onUserZoom?.();
   };
 
   return (
     <div className="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2">
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm flex flex-col overflow-hidden">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
         <button
           type="button"
           onClick={() => handleZoom(1)}
           aria-label="Acercar mapa"
-          className="w-10 h-10 flex items-center justify-center text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0] transition-colors border-b border-slate-100 cursor-pointer"
+          className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-[#F4F6FA] hover:text-[#1A4CE0] transition-colors border-b border-slate-100 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -441,7 +446,7 @@ const MapToolbarControls: React.FC<{
           type="button"
           onClick={() => handleZoom(-1)}
           aria-label="Alejar mapa"
-          className="w-10 h-10 flex items-center justify-center text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0] transition-colors cursor-pointer"
+          className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-[#F4F6FA] hover:text-[#1A4CE0] transition-colors cursor-pointer"
         >
           <Minus className="w-4 h-4" />
         </button>
@@ -453,10 +458,10 @@ const MapToolbarControls: React.FC<{
         disabled={isLocatingUser}
         aria-label="Centrar en mi ubicación (escala país)"
         title="Mi ubicación · Ver red nacional disponible"
-        className={`w-10 h-10 rounded-2xl border shadow-sm flex items-center justify-center transition-colors cursor-pointer ${
+        className={`w-9 h-9 rounded-xl border shadow-sm flex items-center justify-center transition-colors cursor-pointer ${
           hasUserLocation
             ? 'bg-white border-[#1A4CE0]/40 text-[#1A4CE0] hover:bg-[#EFF4FF]'
-            : 'bg-white border-slate-200/90 text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0]'
+            : 'bg-white border-slate-200 text-slate-700 hover:bg-[#F4F6FA] hover:text-[#1A4CE0]'
         }`}
       >
         {isLocatingUser ? (
@@ -471,7 +476,7 @@ const MapToolbarControls: React.FC<{
         onClick={onFitBounds}
         aria-label="Encuadrar conexiones"
         title="Encuadrar mapa"
-        className="w-10 h-10 bg-white rounded-2xl border border-slate-200/90 shadow-sm flex items-center justify-center text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0] transition-colors cursor-pointer"
+        className="w-9 h-9 bg-white rounded-xl border border-slate-200 shadow-sm flex items-center justify-center text-slate-700 hover:bg-[#F4F6FA] hover:text-[#1A4CE0] transition-colors cursor-pointer"
       >
         <Maximize2 className="w-4 h-4" />
       </button>
@@ -1005,7 +1010,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
       {/* Connections Drawer (Desktop Left Sidebar / Mobile Bottom Panel when exploring connections) */}
       {connectionsResult && (
         <aside className="order-2 lg:order-1 w-full lg:w-[400px] xl:w-[430px] max-h-[46vh] lg:max-h-none lg:h-full bg-white border-t lg:border-t-0 lg:border-r border-slate-200/80 flex flex-col shrink-0 z-20 overflow-hidden">
-          <div className="p-4 border-b border-slate-100 space-y-3 shrink-0 bg-white">
+          <div className="p-4 border-b border-slate-200/80 space-y-3 shrink-0 bg-white">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -1020,7 +1025,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                   setFiltersOpen(false);
                   setShowAllMapLines(false);
                 }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F3F5F8] hover:bg-[#E7ECF5] text-xs font-semibold text-slate-800 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Volver al mapa</span>
@@ -1031,7 +1036,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenFullList(connectionsResult)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer tabular-nums"
                   >
                     <List className="w-3.5 h-3.5" />
                     <span>Listado ({connectionsResult.connections.length})</span>
@@ -1043,7 +1048,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                   onClick={() =>
                     onSimulateRoute(structureToPlacePoint(connectionsResult.origin, 'origin'))
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EFF4FF] hover:bg-[#E1EAFF] text-[#1A4CE0] text-[11px] font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EFF4FF] hover:bg-[#E1EAFF] text-[#1A4CE0] text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <RouteIcon className="w-3.5 h-3.5" />
                   <span>Simulador</span>
@@ -1051,18 +1056,24 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
               </div>
             </div>
 
-            <div className="bg-[#F3F5F8] rounded-2xl p-3 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="bg-[#F8FAFC] border border-slate-200/90 rounded-xl p-3 space-y-1">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold text-white"
+                  className="inline-flex items-center gap-1.5 font-semibold"
                   style={{
-                    backgroundColor: STRUCTURE_KIND_META[connectionsResult.origin.kind].color,
+                    color: STRUCTURE_KIND_META[connectionsResult.origin.kind].textDark,
                   }}
                 >
-                  {connectionsResult.origin.kindLabel}
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: STRUCTURE_KIND_META[connectionsResult.origin.kind].color,
+                    }}
+                  />
+                  <span>{connectionsResult.origin.kindLabel}</span>
                 </span>
                 {connectionsResult.origin.code && (
-                  <span className="font-mono text-[11px] font-bold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200">
+                  <span className="font-mono text-[11px] font-semibold text-slate-500">
                     {connectionsResult.origin.code}
                   </span>
                 )}
@@ -1070,7 +1081,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
               <h2 className="text-sm font-bold text-slate-900 leading-snug">
                 {connectionsResult.origin.name}
               </h2>
-              <p className="text-xs text-slate-600">{connectionsResult.summary}</p>
+              <p className="text-xs text-slate-500">{connectionsResult.summary}</p>
             </div>
 
             {(() => {
@@ -1100,7 +1111,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                     value={drawerFilterText}
                     onChange={(e) => setDrawerFilterText(e.target.value)}
                     placeholder={`Filtrar ${connectionsResult.connections.length} conexiones (ej. Shanghai, CN, ULCV)...`}
-                    className="w-full pl-8 pr-7 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-[11px] text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                    className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                   />
                   {drawerFilterText && (
                     <button
@@ -1118,7 +1129,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                     type="button"
                     onClick={() => setShowAllMapLines((v) => !v)}
                     title="Mostrar todas las líneas en el mapa"
-                    className={`px-2.5 py-1.5 rounded-xl border text-[10px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                       showAllMapLines
                         ? 'bg-[#1A4CE0] border-[#1A4CE0] text-white'
                         : 'bg-white border-slate-200 text-slate-700 hover:border-[#1A4CE0]/40'
@@ -1137,7 +1148,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                   value={connTradeFilter}
                   onChange={(e) => setConnTradeFilter(e.target.value as 'all' | TradeIntensity)}
                   aria-label="Filtrar por nivel de comercio entre rutas"
-                  className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-800 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                 >
                   {connTradeOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -1151,7 +1162,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                     value={connTeuFilter}
                     onChange={(e) => setConnTeuFilter(e.target.value)}
                     aria-label="Filtrar por capacidad TEU o unidad"
-                    className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                   >
                     {connCapacityOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -1166,7 +1177,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                       setConnCargoFilter(e.target.value as 'all' | CargoCapabilityTag)
                     }
                     aria-label="Filtrar por tipo de carga"
-                    className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                   >
                     {connCargoOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -1214,16 +1225,16 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                         setHighlightedConnectionId(isHighlighted ? null : conn.id);
                       }
                     }}
-                    className={`rounded-2xl border p-3 transition-all cursor-pointer ${
+                    className={`rounded-xl border p-3 transition-colors cursor-pointer ${
                       isHighlighted
-                        ? 'bg-[#F8FAFF] border-[#1A4CE0] ring-2 ring-[#1A4CE0]/12 shadow-xs'
-                        : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'
+                        ? 'bg-[#F8FAFF] border-[#1A4CE0] ring-1 ring-[#1A4CE0]/20'
+                        : 'bg-white border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2.5">
                       <div className="flex items-start gap-2.5 min-w-0">
                         <span
-                          className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white"
                           style={{ backgroundColor: modeColor }}
                         >
                           <ModeIcon className="w-4 h-4" />
@@ -1234,7 +1245,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                               {conn.toStructure.name}
                             </span>
                             {conn.toStructure.code && (
-                              <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                              <span className="font-mono text-[11px] font-semibold text-slate-500">
                                 {conn.toStructure.code}
                               </span>
                             )}
@@ -1263,41 +1274,40 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                       const destTeu = getStructureTeuInfo(conn.toStructure);
                       const tradeMeta = TRADE_INTENSITY_META[teuInfo.tradeIntensity];
                       return (
-                        <div className="mt-2 space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-1">
+                        <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-1 text-[11px]">
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                             <span
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold"
-                              style={{
-                                backgroundColor: tradeMeta.bgColor,
-                                color: tradeMeta.textColor,
-                                borderColor: tradeMeta.borderColor,
-                              }}
+                              className="font-semibold"
+                              style={{ color: tradeMeta.textColor }}
                             >
-                              <TrendingUp className="w-2.5 h-2.5" />
-                              <span>{tradeMeta.shortLabel}</span>
+                              {tradeMeta.shortLabel}
                             </span>
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-semibold">
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span className="font-medium text-slate-700">
                               {teuInfo.capacityEquivalentLabel}
                             </span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-600">
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 font-medium">
-                              <CalendarClock className="w-2.5 h-2.5 text-slate-500" />
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-slate-500">
+                            <span className="inline-flex items-center gap-1">
+                              <CalendarClock className="w-3 h-3 text-slate-400" />
                               <span>{teuInfo.frequencyLabel}</span>
                             </span>
                             {typeof destTeu.annualTeuMillions === 'number' && (
-                              <span className="px-1.5 py-0.5 rounded bg-[#EFF4FF] text-[#1A4CE0] font-semibold font-mono">
-                                ~{destTeu.annualTeuMillions.toLocaleString('es-ES')}M TEU/año
-                              </span>
+                              <>
+                                <span aria-hidden="true" className="text-slate-300">·</span>
+                                <span className="font-mono font-medium text-[#1A4CE0] tabular-nums">
+                                  ~{destTeu.annualTeuMillions.toLocaleString('es-ES')}M TEU/año
+                                </span>
+                              </>
                             )}
-                            {teuInfo.cargoCapabilities.slice(0, 3).map((tag) => (
-                              <span
-                                key={tag}
-                                className="px-1.5 py-0.5 rounded border border-slate-200 text-slate-600 text-[9px] font-bold"
-                              >
-                                {tag}
-                              </span>
-                            ))}
+                            {teuInfo.cargoCapabilities.length > 0 && (
+                              <>
+                                <span aria-hidden="true" className="text-slate-300">·</span>
+                                <span className="text-slate-600">
+                                  {teuInfo.cargoCapabilities.slice(0, 3).join(' · ')}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
                       );
@@ -1311,11 +1321,8 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
 
                     <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                       <span
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-md"
-                        style={{
-                          backgroundColor: MODE_META[conn.mode].bgLight,
-                          color: MODE_META[conn.mode].textDark,
-                        }}
+                        className="text-[11px] font-semibold"
+                        style={{ color: MODE_META[conn.mode].textDark }}
                       >
                         {conn.modeLabel}
                       </span>
@@ -1329,7 +1336,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                             structureToPlacePoint(conn.toStructure, 'destination')
                           );
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-900 hover:bg-[#1A4CE0] text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#1A4CE0] text-white text-[11px] font-semibold transition-colors cursor-pointer"
                       >
                         <span>Simular ruta completa</span>
                         <ArrowRight className="w-3 h-3" />
@@ -1350,18 +1357,18 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
       >
         {!isApiLoaded && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#E8ECF2]/80 backdrop-blur-xs pointer-events-none">
-            <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex items-center gap-2.5 text-xs font-medium text-slate-700">
+            <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm flex items-center gap-2.5 text-xs font-medium text-slate-700">
               <Loader2 className="w-4 h-4 text-[#1A4CE0] animate-spin" />
               <span>Cargando mapa interactivo...</span>
             </div>
           </div>
         )}
 
-        {/* Clean Top Floating Search Bar + Collapsible Filters Drawer/Popover */}
+        {/* WikiBarrio-style Floating Search Dock + Collapsible Inspector Filters */}
         <div className="absolute top-3 left-3 right-3 sm:right-auto sm:w-[540px] max-w-[calc(100%-1.5rem)] z-20 flex flex-col gap-2 pointer-events-none">
           <form
             onSubmit={handleSearchSubmit}
-            className="bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 p-1.5 shadow-lg flex items-center gap-1.5 pointer-events-auto"
+            className="bg-white rounded-xl border border-slate-200 p-1.5 shadow-md flex items-center gap-1.5 pointer-events-auto"
           >
             <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -1370,7 +1377,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => onSearchQueryChange(e.target.value)}
                 placeholder="Buscar puerto, aeropuerto, estación o ciudad..."
-                className="w-full pl-9 pr-7 py-1.5 rounded-xl bg-[#F3F5F8] text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1A4CE0]/25"
+                className="w-full pl-9 pr-7 py-1.5 rounded-lg bg-[#F4F6FA] text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1A4CE0]/20"
               />
               {searchQuery && (
                 <button
@@ -1399,7 +1406,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
             <button
               type="submit"
               disabled={isLoadingStructures}
-              className="px-3 py-1.5 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] disabled:bg-blue-400 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] disabled:bg-blue-400 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5"
             >
               {isLoadingStructures ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1414,16 +1421,16 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
               onClick={() => setFiltersOpen((v) => !v)}
               aria-expanded={filtersOpen}
               aria-label="Mostrar u ocultar filtros del mapa"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 filtersOpen || activeFiltersCount > 0
                   ? 'bg-[#EFF4FF] border-[#1A4CE0]/35 text-[#1A4CE0]'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>Filtros</span>
               {activeFiltersCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-md bg-[#1A4CE0] text-white text-[10px] font-bold font-mono">
+                <span className="px-1.5 py-0.2 rounded bg-[#1A4CE0] text-white text-[10px] font-bold font-mono tabular-nums">
                   {activeFiltersCount}
                 </span>
               )}
@@ -1433,9 +1440,9 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
             </button>
           </form>
 
-          {/* Expandable Filters Panel (hidden by default to keep map clean) */}
+          {/* Expandable Filters Panel */}
           {filtersOpen && (
-            <div className="bg-white/98 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-xl p-3.5 space-y-3 pointer-events-auto">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-lg p-3.5 space-y-3 pointer-events-auto">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal className="w-3.5 h-3.5 text-[#1A4CE0]" />
@@ -1459,7 +1466,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                           onCargoFilterChange('all');
                         }
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#1A4CE0] hover:bg-[#EFF4FF] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-[#1A4CE0] hover:bg-[#EFF4FF] cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Restablecer</span>
@@ -1469,7 +1476,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                     type="button"
                     onClick={() => setFiltersOpen(false)}
                     aria-label="Cerrar filtros"
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1479,7 +1486,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
               {!inConnectionsMode ? (
                 <>
                   <div className="space-y-1.5">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <div className="text-xs font-medium text-slate-500">
                       Tipo de infraestructura
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1510,10 +1517,10 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                             key={f.id}
                             type="button"
                             onClick={() => handleKindChangeAjax(f.id)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                               active
-                                ? 'bg-[#1A4CE0] text-white shadow-xs'
-                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                ? 'bg-[#1A4CE0] text-white'
+                                : 'bg-[#F4F6FA] text-slate-700 hover:bg-slate-200/70'
                             }`}
                           >
                             <span
@@ -1527,16 +1534,16 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="space-y-1">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        Escala / Capacidad
+                      <div className="text-xs font-medium text-slate-500">
+                        Tráfico y volumen
                       </div>
                       <select
                         value={capacityFilter}
                         onChange={(e) => handleCapacityChangeAjax(e.target.value)}
-                        aria-label="Filtrar por escala o capacidad"
-                        className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                        aria-label="Filtrar por tráfico o volumen"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                       >
                         {dynamicMapCapacityOptions.map((opt) => (
                           <option key={opt.id} value={opt.id}>
@@ -1547,7 +1554,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="text-xs font-medium text-slate-500">
                         Tipo de carga
                       </div>
                       <select
@@ -1556,7 +1563,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                           handleCargoChangeAjax(e.target.value as 'all' | CargoCapabilityTag)
                         }
                         aria-label="Filtrar por tipo de carga"
-                        className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                       >
                         {dynamicMapCargoOptions.map((opt) => (
                           <option key={opt.id} value={opt.id}>
@@ -1567,8 +1574,8 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="space-y-1.5 pt-1 border-t border-slate-100">
+                    <div className="text-xs font-medium text-slate-500">
                       Salto rápido por región
                     </div>
                     <div className="flex flex-wrap items-center gap-1">
@@ -1577,7 +1584,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                           key={preset.id}
                           type="button"
                           onClick={() => handleJumpRegion(preset)}
-                          className="px-2.5 py-1 rounded-xl bg-slate-100 text-[11px] font-medium text-slate-700 hover:text-[#1A4CE0] hover:bg-[#EFF4FF] transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-[#F4F6FA] text-xs font-medium text-slate-700 hover:text-[#1A4CE0] hover:bg-[#EFF4FF] transition-colors cursor-pointer"
                         >
                           {preset.label}
                         </button>
@@ -1588,7 +1595,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
               ) : (
                 <>
                   <div className="space-y-1.5">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <div className="text-xs font-medium text-slate-500">
                       Nivel de comercio entre rutas
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1599,10 +1606,10 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                             key={opt.id}
                             type="button"
                             onClick={() => setConnTradeFilter(opt.id)}
-                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer ${
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                               active
-                                ? 'bg-[#1A4CE0] text-white shadow-xs'
-                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                ? 'bg-[#1A4CE0] text-white'
+                                : 'bg-[#F4F6FA] text-slate-700 hover:bg-slate-200/70'
                             }`}
                           >
                             {opt.label}
@@ -1612,16 +1619,16 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="space-y-1">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="text-xs font-medium text-slate-500">
                         Capacidad (TEU / Unidad)
                       </div>
                       <select
                         value={connTeuFilter}
                         onChange={(e) => setConnTeuFilter(e.target.value)}
                         aria-label="Filtrar conexiones por capacidad"
-                        className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                       >
                         {connCapacityOptions.map((opt) => (
                           <option key={opt.id} value={opt.id}>
@@ -1632,7 +1639,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="text-xs font-medium text-slate-500">
                         Tipo de carga
                       </div>
                       <select
@@ -1641,7 +1648,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                           setConnCargoFilter(e.target.value as 'all' | CargoCapabilityTag)
                         }
                         aria-label="Filtrar conexiones por tipo de carga"
-                        className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                       >
                         {connCargoOptions.map((opt) => (
                           <option key={opt.id} value={opt.id}>
@@ -1653,17 +1660,17 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                   </div>
 
                   {connectionsResult && connectionsResult.connections.length > 240 && !hasActiveDrawerFilters && (
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
                       <span className="text-slate-600">
                         Vista global equilibrada (160) o red completa
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowAllMapLines((v) => !v)}
-                        className={`px-2.5 py-1 rounded-xl font-semibold cursor-pointer transition-colors ${
+                        className={`px-2.5 py-1 rounded-lg font-medium cursor-pointer transition-colors ${
                           showAllMapLines
                             ? 'bg-[#1A4CE0] text-white'
-                            : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+                            : 'bg-[#F4F6FA] text-slate-800 hover:bg-slate-200/70'
                         }`}
                       >
                         {showAllMapLines
@@ -1685,7 +1692,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
               type="button"
               onClick={handleExploreThisArea}
               disabled={isLoadingStructures}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-white border border-slate-200 shadow-lg text-xs font-semibold text-slate-900 hover:text-[#1A4CE0] hover:border-[#1A4CE0]/40 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-200 shadow-md text-xs font-semibold text-slate-900 hover:text-[#1A4CE0] hover:border-[#1A4CE0]/40 transition-colors cursor-pointer"
             >
               {isLoadingStructures ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1A4CE0]" />
@@ -1697,9 +1704,9 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
           </div>
         )}
 
-        {/* Loading Connections Pill */}
+        {/* Loading Connections Toast */}
         {isLoadingConnections && (
-          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-semibold">
+          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 bg-slate-900 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 text-xs font-medium">
             <Loader2 className="w-4 h-4 animate-spin text-blue-400" />
             <span>Calculando rutas y conexiones reales...</span>
           </div>
@@ -1707,7 +1714,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
 
         {/* Error toast */}
         {connectionsError && (
-          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2 text-xs font-medium">
+          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2 rounded-lg shadow-md flex items-center gap-2 text-xs font-medium">
             <span>{connectionsError}</span>
             <button
               type="button"
@@ -1719,9 +1726,9 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
           </div>
         )}
 
-        {/* Structures or Connections count badge (bottom-left) */}
+        {/* Structures or Connections count bar (bottom-left) */}
         {!inConnectionsMode && !mapNeedsRefresh && (
-          <div className="absolute bottom-4 left-4 z-10 bg-white/92 backdrop-blur-md border border-slate-200/80 rounded-2xl px-3 py-1.5 shadow-sm text-[11px] font-medium text-slate-700 flex items-center gap-2">
+          <div className="absolute bottom-4 left-4 z-10 bg-white border border-slate-200 rounded-lg px-3 py-1.5 shadow-sm text-xs text-slate-600 flex items-center gap-2">
             {isLoadingStructures ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1A4CE0]" />
@@ -1729,10 +1736,10 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
               </>
             ) : (
               <>
-                <MapPin className="w-3.5 h-3.5 text-[#1A4CE0]" />
-                <span>
-                  <strong className="font-mono">{visibleStructures.length}</strong> infraestructuras
-                  en pantalla · Pulsa cualquiera para ver sus conexiones
+                <MapPin className="w-3.5 h-3.5 text-[#1A4CE0] shrink-0" />
+                <span className="tabular-nums">
+                  <strong className="font-mono text-slate-900">{visibleStructures.length}</strong>{' '}
+                  infraestructuras en pantalla · Selecciona un nodo para inspeccionar
                 </span>
               </>
             )}
@@ -1740,7 +1747,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
         )}
 
         {inConnectionsMode && connectionsResult && (
-          <div className="absolute bottom-4 left-4 z-10 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl px-3 py-1.5 shadow-md text-[11px] font-medium text-slate-700 flex flex-wrap items-center gap-2 max-w-[92%]">
+          <div className="absolute bottom-4 left-4 z-10 bg-white border border-slate-200 rounded-lg px-3 py-1.5 shadow-sm text-xs text-slate-600 flex flex-wrap items-center gap-2 max-w-[92%]">
             <Network className="w-3.5 h-3.5 text-[#1A4CE0] shrink-0" />
             {highlightedConnection ? (
               <span className="flex flex-wrap items-center gap-1.5">
@@ -1749,19 +1756,19 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                   {highlightedConnection.toStructure.code ||
                     highlightedConnection.toStructure.name}
                 </strong>
-                <span>·</span>
-                <span className="font-mono font-bold text-[#1A4CE0]">
+                <span className="text-slate-300">·</span>
+                <span className="font-mono font-semibold text-[#1A4CE0] tabular-nums">
                   ~{formatDurationHuman(highlightedConnection.durationHours)}
                 </span>
-                <span className="text-slate-500 font-mono">
+                <span className="text-slate-500 font-mono tabular-nums">
                   ({Math.round(highlightedConnection.distanceKm).toLocaleString('es-ES')} km)
                 </span>
               </span>
             ) : (
-              <span>
-                Trazando <strong className="font-mono">{mapConnectionsToDraw.length}</strong> de{' '}
-                <strong className="font-mono">{connectionsResult.connections.length}</strong>{' '}
-                conexiones en el mapa
+              <span className="tabular-nums">
+                Trazando <strong className="font-mono text-slate-900">{mapConnectionsToDraw.length}</strong> de{' '}
+                <strong className="font-mono text-slate-900">{connectionsResult.connections.length}</strong>{' '}
+                conexiones
               </span>
             )}
             {connectionsResult.connections.length > mapConnectionsToDraw.length &&
@@ -1769,7 +1776,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAllMapLines(true)}
-                  className="px-2 py-0.5 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-[10px] font-semibold transition-colors cursor-pointer"
+                  className="px-2 py-0.5 rounded bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-[11px] font-medium transition-colors cursor-pointer"
                 >
                   Mostrar todas ({connectionsResult.connections.length})
                 </button>
@@ -1781,6 +1788,9 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
         <MapToolbarControls
           onFitBounds={() => setFitTrigger((v) => v + 1)}
           onLocateUser={handleLocateUserClick}
+          onUserZoom={() => {
+            if (!inConnectionsMode) setMapNeedsRefresh(true);
+          }}
           isLocatingUser={isLocatingUser}
           hasUserLocation={Boolean(userLocation)}
           presetId={presetId}
@@ -1839,21 +1849,25 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
             visibleStructures.map((s) => {
               const Icon = getKindIcon(s.kind);
               const meta = STRUCTURE_KIND_META[s.kind];
+              const sTeu = getStructureTeuInfo(s);
+              const isMega = sTeu.teuTier === 'mega';
+              const isRegional = sTeu.teuTier === 'regional';
               const isSelected = selectedStructure?.id === s.id;
               const showLabel = isSelected || currentZoom >= 8;
+              const shortTraffic = sTeu.teuLabel.split('·')[0].trim();
 
               return (
                 <AdvancedMarker
                   key={s.id}
                   position={s.location}
-                  title={s.name}
-                  zIndex={isSelected ? 40 : 10}
+                  title={`${s.name} · ${sTeu.teuLabel}`}
+                  zIndex={isSelected ? 40 : isMega ? 20 : 10}
                   onClick={() => setSelectedStructure(s)}
                 >
                   <div className="flex flex-col items-center cursor-pointer group">
                     {showLabel && (
                       <div
-                        className={`mb-1 px-2 py-0.5 rounded-lg shadow-md text-[10px] font-semibold whitespace-nowrap max-w-[170px] truncate border transition-transform ${
+                        className={`mb-1 px-2 py-0.5 rounded-lg shadow-md text-[10px] font-semibold whitespace-nowrap max-w-[220px] truncate border transition-transform ${
                           isSelected
                             ? 'bg-slate-900 text-white border-slate-900 scale-105'
                             : 'bg-white/95 text-slate-900 border-slate-200'
@@ -1861,15 +1875,28 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                       >
                         {s.code ? `${s.code} · ` : ''}
                         {s.name}
+                        <span
+                          className={`ml-1 font-mono ${
+                            isSelected ? 'text-blue-300' : 'text-[#1A4CE0]'
+                          }`}
+                        >
+                          · {shortTraffic}
+                        </span>
                       </div>
                     )}
                     <div
-                      className={`w-8 h-8 rounded-full border-2 border-white shadow-md flex items-center justify-center text-white transition-transform group-hover:scale-110 ${
-                        isSelected ? 'scale-115 ring-4 ring-[#1A4CE0]/25' : ''
+                      className={`${
+                        isMega ? 'w-9 h-9' : isRegional ? 'w-7 h-7 opacity-95' : 'w-8 h-8'
+                      } rounded-full border-2 border-white shadow-md flex items-center justify-center text-white transition-transform group-hover:scale-110 ${
+                        isSelected
+                          ? 'scale-115 ring-4 ring-[#1A4CE0]/25'
+                          : isMega
+                            ? 'ring-2 ring-amber-300/80'
+                            : ''
                       }`}
                       style={{ backgroundColor: meta.color }}
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className={isMega ? 'w-4.5 h-4.5' : isRegional ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
                     </div>
                   </div>
                 </AdvancedMarker>
@@ -1973,36 +2000,36 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                     const modeMeta = MODE_META[highlightedConnection.mode];
                     const tradeMeta = TRADE_INTENSITY_META[connTeu.tradeIntensity];
                     return (
-                      <div className="p-1.5 text-slate-900 font-sans space-y-2.5 min-w-[265px]">
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="p-1.5 text-slate-900 font-sans space-y-2.5 min-w-[270px]">
+                        <div className="flex items-center justify-between gap-2 text-xs">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold text-white"
-                              style={{ backgroundColor: modeMeta.color }}
+                              className="inline-flex items-center gap-1.5 font-semibold"
+                              style={{ color: modeMeta.textDark }}
                             >
-                              {highlightedConnection.modeLabel}
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: modeMeta.color }}
+                              />
+                              <span>{highlightedConnection.modeLabel}</span>
                             </span>
+                            <span className="text-slate-300">·</span>
                             <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold"
-                              style={{
-                                backgroundColor: tradeMeta.bgColor,
-                                color: tradeMeta.textColor,
-                                borderColor: tradeMeta.borderColor,
-                              }}
+                              className="font-semibold"
+                              style={{ color: tradeMeta.textColor }}
                             >
-                              <TrendingUp className="w-3 h-3" />
-                              <span>{tradeMeta.shortLabel}</span>
+                              {tradeMeta.shortLabel}
                             </span>
                           </div>
                           {highlightedConnection.toStructure.code && (
-                            <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                            <span className="font-mono text-[11px] font-semibold text-slate-500">
                               {highlightedConnection.toStructure.code}
                             </span>
                           )}
                         </div>
 
                         <div>
-                          <div className="text-[11px] font-semibold text-slate-500">
+                          <div className="text-[11px] font-medium text-slate-500">
                             {connectionsResult.origin.code || connectionsResult.origin.name} →
                           </div>
                           <h4 className="text-sm font-bold leading-snug text-slate-900">
@@ -2015,36 +2042,36 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                           )}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 bg-[#F3F5F8] rounded-xl p-2">
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-2 bg-[#F8FAFC] border border-slate-200/80 rounded-lg p-2.5">
                           <div>
-                            <div className="text-[10px] font-medium text-slate-500">
-                              Tiempo aprox. enlace
+                            <div className="text-[11px] text-slate-500">
+                              Tiempo enlace
                             </div>
-                            <div className="text-xs font-bold font-mono text-[#1A4CE0] inline-flex items-center gap-1 mt-0.5">
+                            <div className="text-xs font-bold font-mono text-[#1A4CE0] inline-flex items-center gap-1 mt-0.5 tabular-nums">
                               <Clock className="w-3 h-3" />
                               <span>~{formatDurationHuman(highlightedConnection.durationHours)}</span>
                             </div>
                           </div>
                           <div>
-                            <div className="text-[10px] font-medium text-slate-500">
-                              Distancia corredor
+                            <div className="text-[11px] text-slate-500">
+                              Distancia
                             </div>
-                            <div className="text-xs font-bold font-mono text-slate-900 mt-0.5">
+                            <div className="text-xs font-bold font-mono text-slate-900 mt-0.5 tabular-nums">
                               {Math.round(highlightedConnection.distanceKm).toLocaleString('es-ES')}{' '}
                               km
                             </div>
                           </div>
                           <div>
-                            <div className="text-[10px] font-medium text-slate-500">
-                              Capacidad (TEU / eq.)
+                            <div className="text-[11px] text-slate-500">
+                              Capacidad
                             </div>
                             <div className="text-[11px] font-semibold text-slate-900 mt-0.5 leading-tight">
                               {connTeu.capacityEquivalentLabel}
                             </div>
                           </div>
                           <div>
-                            <div className="text-[10px] font-medium text-slate-500">
-                              Frecuencia estimada
+                            <div className="text-[11px] text-slate-500">
+                              Frecuencia
                             </div>
                             <div className="text-[11px] font-semibold text-slate-900 mt-0.5 leading-tight">
                               {connTeu.frequencyLabel}
@@ -2052,23 +2079,27 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1">
+                        <div className="text-[11px] text-slate-600 leading-snug">
                           {typeof destTeu.annualTeuMillions === 'number' && (
-                            <span className="px-2 py-0.5 rounded-md bg-[#EFF4FF] text-[#1A4CE0] text-[10px] font-semibold font-mono">
-                              Destino: ~{destTeu.annualTeuMillions.toLocaleString('es-ES')}M TEU/año
+                            <span className="font-mono font-semibold text-[#1A4CE0] tabular-nums">
+                              Destino ~{destTeu.annualTeuMillions.toLocaleString('es-ES')}M TEU/año
                             </span>
                           )}
-                          {connTeu.cargoCapabilities.slice(0, 4).map((tag) => (
-                            <span
-                              key={tag}
-                              className="px-1.5 py-0.5 rounded border border-slate-200 text-slate-600 text-[9px] font-bold"
-                            >
-                              {tag}
+                          {typeof destTeu.annualTeuMillions === 'number' &&
+                            connTeu.cargoCapabilities.length > 0 && (
+                              <span className="text-slate-300 mx-1.5">·</span>
+                            )}
+                          {connTeu.cargoCapabilities.length > 0 && (
+                            <span>
+                              {connTeu.cargoCapabilities
+                                .slice(0, 4)
+                                .map((tag) => CARGO_CAPABILITY_LABELS[tag] || tag)
+                                .join(' · ')}
                             </span>
-                          ))}
+                          )}
                         </div>
 
-                        <p className="text-[11px] text-slate-600 leading-snug">
+                        <p className="text-[11px] text-slate-500 leading-snug">
                           {highlightedConnection.detail}
                         </p>
 
@@ -2080,7 +2111,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                               structureToPlacePoint(highlightedConnection.toStructure, 'destination')
                             )
                           }
-                          className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-[#1A4CE0] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          className="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-[#1A4CE0] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <RouteIcon className="w-3.5 h-3.5" />
                           <span>Simular ruta completa</span>
@@ -2098,20 +2129,26 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
             <InfoWindow
               position={selectedStructure.location}
               onCloseClick={() => setSelectedStructure(null)}
-              maxWidth={320}
+              maxWidth={330}
             >
-              <div className="p-1.5 text-slate-900 font-sans space-y-2.5 min-w-[240px]">
-                <div className="flex items-center justify-between gap-2">
+              <div className="p-1.5 text-slate-900 font-sans space-y-2.5 min-w-[250px]">
+                <div className="flex items-center justify-between gap-2 text-xs">
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold text-white"
+                    className="inline-flex items-center gap-1.5 font-semibold"
                     style={{
-                      backgroundColor: STRUCTURE_KIND_META[selectedStructure.kind].color,
+                      color: STRUCTURE_KIND_META[selectedStructure.kind].textDark,
                     }}
                   >
-                    {selectedStructure.kindLabel}
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{
+                        backgroundColor: STRUCTURE_KIND_META[selectedStructure.kind].color,
+                      }}
+                    />
+                    <span>{selectedStructure.kindLabel}</span>
                   </span>
                   {selectedStructure.code && (
-                    <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                    <span className="font-mono text-[11px] font-semibold text-slate-500">
                       {selectedStructure.code}
                     </span>
                   )}
@@ -2128,25 +2165,46 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
 
                 {(() => {
                   const sTeu = getStructureTeuInfo(selectedStructure);
+                  const trafficMeta = getTrafficLevelMeta(sTeu.teuTier);
+                  const cargoNames = sTeu.cargoCapabilities
+                    .map((tag) => CARGO_CAPABILITY_LABELS[tag] || tag)
+                    .join(' · ');
                   return (
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="px-2 py-0.5 rounded-md bg-[#EFF4FF] text-[#1A4CE0] text-[10px] font-semibold">
-                        {sTeu.teuLabel}
-                      </span>
-                      {sTeu.cargoCapabilities.slice(0, 4).map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-1.5 py-0.5 rounded border border-slate-200 text-slate-600 text-[9px] font-bold"
-                        >
-                          {tag}
-                        </span>
-                      ))}
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-2 divide-x divide-slate-200/80 rounded-lg bg-[#F8FAFC] border border-slate-200/80 p-2.5">
+                        <div className="pr-2.5 min-w-0">
+                          <div className="text-[11px] text-slate-500">Tráfico anual</div>
+                          <div className="text-xs font-bold text-[#1A4CE0] font-mono tabular-nums mt-0.5">
+                            {sTeu.teuLabel}
+                          </div>
+                        </div>
+                        <div className="pl-2.5 min-w-0">
+                          <div className="text-[11px] text-slate-500">Nivel</div>
+                          <div
+                            className="text-xs font-semibold mt-0.5 inline-flex items-center gap-1.5"
+                            style={{ color: trafficMeta.textColor }}
+                          >
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: trafficMeta.textColor }}
+                            />
+                            <span>{trafficMeta.shortLabel}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {cargoNames && (
+                        <p className="text-[11px] text-slate-600 leading-snug">
+                          <span className="font-medium text-slate-700">Carga admitida:</span>{' '}
+                          {cargoNames}
+                        </p>
+                      )}
                     </div>
                   );
                 })()}
 
                 {selectedStructure.connectionsHint && (
-                  <p className="text-[11px] font-medium text-slate-700 bg-[#F3F5F8] px-2.5 py-1.5 rounded-lg">
+                  <p className="text-[11px] text-slate-500 border-t border-slate-100 pt-2">
                     {selectedStructure.connectionsHint}
                   </p>
                 )}
@@ -2155,7 +2213,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleLoadConnections(selectedStructure)}
-                    className="w-full py-2 px-3 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="w-full py-2 px-3 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Network className="w-3.5 h-3.5" />
                     <span>Ver conexiones desde aquí</span>
@@ -2167,7 +2225,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                       onClick={() =>
                         onSimulateRoute(structureToPlacePoint(selectedStructure, 'origin'))
                       }
-                      className="flex-1 py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                      className="flex-1 py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer"
                     >
                       <RouteIcon className="w-3 h-3" />
                       <span>Usar en simulador</span>
@@ -2177,7 +2235,7 @@ export const StructuresMapView: React.FC<StructuresMapViewProps> = ({
                       href={buildGoogleMapsPlaceUrl(selectedStructure)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="py-1.5 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[#1A4CE0] text-[11px] font-semibold inline-flex items-center gap-1"
+                      className="py-1.5 px-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[#1A4CE0] text-xs font-medium inline-flex items-center gap-1"
                     >
                       <span>Maps</span>
                       <ExternalLink className="w-3 h-3" />

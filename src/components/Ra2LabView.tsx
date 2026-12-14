@@ -2444,13 +2444,13 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
       {/* WELCOME / LAUNCH SCREEN */}
       {gamePhase === 'welcome' && (
         <div className="flex-1 flex items-center justify-center p-6 overflow-y-auto">
-          <div className="w-full max-w-2xl bg-white border border-slate-200/90 rounded-3xl shadow-sm p-6 sm:p-10 space-y-6 text-center">
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-[#1A4CE0]/10 text-[#1A4CE0] flex items-center justify-center">
-              <Compass className="w-8 h-8" />
+          <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-xs p-6 sm:p-9 space-y-6 text-center">
+            <div className="mx-auto w-14 h-14 rounded-xl bg-[#1A4CE0]/10 text-[#1A4CE0] flex items-center justify-center">
+              <Compass className="w-7 h-7" />
             </div>
 
             <div className="space-y-2.5">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
                 Reto Mundial de Rutas Logísticas
               </h1>
               <p className="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
@@ -2460,25 +2460,25 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
             </div>
 
             <div className="grid grid-cols-3 gap-3 text-left">
-              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
-                <div className="text-lg font-black font-mono tabular-nums text-[#1A4CE0]">
+              <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-slate-200/80">
+                <div className="text-lg font-bold font-mono tabular-nums text-[#1A4CE0]">
                   {WORLD_LOCATIONS_COUNT}+
                 </div>
-                <div className="text-xs font-semibold text-slate-800 mt-0.5">Zonas del Mundo</div>
+                <div className="text-xs font-semibold text-slate-800 mt-0.5">Zonas del mundo</div>
                 <div className="text-[11px] text-slate-500">Salidas y entregas aleatorias</div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
-                <div className="text-lg font-black font-mono tabular-nums text-[#1A4CE0]">
+              <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-slate-200/80">
+                <div className="text-lg font-bold font-mono tabular-nums text-[#1A4CE0]">
                   180+
                 </div>
-                <div className="text-xs font-semibold text-slate-800 mt-0.5">Tipos de Envío</div>
+                <div className="text-xs font-semibold text-slate-800 mt-0.5">Tipos de envío</div>
                 <div className="text-[11px] text-slate-500">28 mercancías y 7 formatos</div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
-                <div className="text-lg font-black font-mono tabular-nums text-[#1A4CE0]">
+              <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-slate-200/80">
+                <div className="text-lg font-bold font-mono tabular-nums text-[#1A4CE0]">
                   Final
                 </div>
-                <div className="text-xs font-semibold text-slate-800 mt-0.5">Corrección Real</div>
+                <div className="text-xs font-semibold text-slate-800 mt-0.5">Corrección real</div>
                 <div className="text-[11px] text-slate-500">Nota y consejos al terminar</div>
               </div>
             </div>
@@ -2487,10 +2487,10 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
               <button
                 type="button"
                 onClick={handleStartRandomGame}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-sm font-bold shadow-sm transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>Iniciar Juego Individual</span>
+                <span>Iniciar juego individual</span>
               </button>
 
               <button
@@ -2499,26 +2499,26 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                   setHistoryOpen(true);
                   void loadHistory();
                 }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-700 text-sm font-semibold cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-700 text-sm font-semibold cursor-pointer"
               >
                 <History className="w-4 h-4 text-[#1A4CE0]" />
-                <span>Mis Entregas</span>
+                <span>Mis entregas</span>
               </button>
             </div>
 
             {/* Classroom Real-Time Kahoot Mode Actions */}
             <div className="pt-4 border-t border-slate-100 space-y-3">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Modo Clase en Tiempo Real (Tipo Kahoot)
+              <div className="text-xs font-semibold text-slate-500">
+                Modo clase en tiempo real (tipo Kahoot)
               </div>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setJoinModalOpen(true)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Users className="w-4 h-4" />
-                  <span>Unirse con Código (Alumno)</span>
+                  <span>Unirse con código (Alumno)</span>
                 </button>
 
                 <button
@@ -2527,10 +2527,10 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                     setLiveAlert(null);
                     setGamePhase('teacher_create');
                   }}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#EFF4FF] hover:bg-[#E0EAFF] border border-[#1A4CE0]/20 text-[#1A4CE0] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#EFF4FF] hover:bg-[#E0EAFF] border border-[#1A4CE0]/20 text-[#1A4CE0] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Radio className="w-4 h-4" />
-                  <span>Crear Sala en Vivo (Profesor)</span>
+                  <span>Crear sala en vivo (Profesor)</span>
                 </button>
               </div>
               {liveAlert && (
@@ -2611,7 +2611,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
       {/* ANIMATED SPAWN / LOCATION SEARCH OVERLAY */}
       {gamePhase === 'spawning' && (
         <div className="flex-1 flex items-center justify-center p-6">
-          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl shadow-md p-8 text-center space-y-6">
+          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-xl shadow-md p-7 text-center space-y-6">
             <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
               <span className="absolute inset-0 rounded-full bg-[#1A4CE0]/15 animate-ping" />
               <span className="relative w-16 h-16 rounded-full bg-[#1A4CE0] text-white flex items-center justify-center shadow-sm">
@@ -2620,7 +2620,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-lg font-extrabold text-slate-900">
+              <h2 className="text-lg font-bold text-slate-900">
                 Buscando tu punto de partida en el mundo...
               </h2>
               <p className="text-xs text-slate-500">
@@ -2628,25 +2628,25 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
               </p>
             </div>
 
-            <div className="space-y-2.5 text-left">
-              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="space-y-2 text-left">
+              <div className="p-3 rounded-lg bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-3">
+                <span className="text-xs font-medium text-slate-500">
                   Origen
                 </span>
                 <span className="text-sm font-bold text-[#1A4CE0] truncate">
                   {spawnTicker.originText}
                 </span>
               </div>
-              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="p-3 rounded-lg bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-3">
+                <span className="text-xs font-medium text-slate-500">
                   Destino
                 </span>
                 <span className="text-sm font-bold text-slate-900 truncate">
                   {spawnTicker.destText}
                 </span>
               </div>
-              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="p-3 rounded-lg bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-3">
+                <span className="text-xs font-medium text-slate-500">
                   Carga
                 </span>
                 <span className="text-xs font-semibold text-slate-700 truncate">
@@ -2895,7 +2895,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
               <div className="max-w-4xl mx-auto space-y-6">
                 {/* Shipment Briefing Card */}
-                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-4">
+                <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1">
                       <div className="text-xs font-semibold text-[#1A4CE0]">
@@ -2903,7 +2903,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                           ? `Supuesto ${activeLiveCaseIndex + 1} de ${liveRoom.cases?.length} · Paso 1 de 3 · Encargo Freight Forwarder`
                           : 'Paso 1 de 3 · Encargo Freight Forwarder'}
                       </div>
-                      <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+                      <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                         {activeMission.title}
                       </h2>
                       <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
@@ -2913,25 +2913,25 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                    <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200/80">
+                    <div className="p-3 rounded-lg bg-[#F8FAFC] border border-slate-200/80">
                       <div className="text-[11px] font-medium text-slate-500">Peso Bruto</div>
                       <div className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-0.5">
                         {activeMission.weightKg.toLocaleString('es-ES')} kg
                       </div>
                     </div>
-                    <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200/80">
+                    <div className="p-3 rounded-lg bg-[#F8FAFC] border border-slate-200/80">
                       <div className="text-[11px] font-medium text-slate-500">Volumen Real</div>
                       <div className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-0.5">
                         {activeMission.volumeM3} m³
                       </div>
                     </div>
-                    <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200/80">
+                    <div className="p-3 rounded-lg bg-[#F8FAFC] border border-slate-200/80">
                       <div className="text-[11px] font-medium text-slate-500">Presupuesto Máx</div>
                       <div className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-0.5">
                         {activeMission.maxBudgetEur.toLocaleString('es-ES')} €
                       </div>
                     </div>
-                    <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200/80">
+                    <div className="p-3 rounded-lg bg-[#F8FAFC] border border-slate-200/80">
                       <div className="text-[11px] font-medium text-slate-500">Plazo Máximo</div>
                       <div className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-0.5">
                         {activeMission.maxDays} días
@@ -2941,7 +2941,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 </div>
 
                 {/* All 11 Official Incoterms (ZERO explanations/tips) */}
-                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-3">
+                <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-slate-900">
                       1. Elige el Incoterm 2020
@@ -2959,7 +2959,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                           setIncoterm(inc.code);
                           setStep1Error(null);
                         }}
-                        className={`py-2.5 px-2 rounded-xl border text-xs font-mono font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`py-2.5 px-2 rounded-lg border text-xs font-mono font-bold transition-colors cursor-pointer whitespace-nowrap ${
                           incoterm === inc.code
                             ? 'bg-[#1A4CE0] border-[#1A4CE0] text-white shadow-xs'
                             : 'bg-white border-slate-200 text-slate-800 hover:border-[#1A4CE0]'
@@ -2972,7 +2972,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 </div>
 
                 {/* Container / Groupage Selection (Required before Map) */}
-                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 space-y-3">
+                <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -3061,7 +3061,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 >
                   {!isApiLoaded && (
                     <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#E8ECF2]/80">
-                      <div className="bg-white border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-medium text-slate-700 flex items-center gap-2">
+                      <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-medium text-slate-700 flex items-center gap-2">
                         <Loader2 className="w-4 h-4 text-[#1A4CE0] animate-spin" />
                         <span>Cargando red mundial de infraestructuras...</span>
                       </div>
@@ -3620,8 +3620,8 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
 
                 {/* Itinerary Summary + Cost Breakdown */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
+                    <h3 className="text-xs font-semibold text-slate-600">
                       Itinerario trazado
                     </h3>
                     {report.computedLegs.length === 0 ? (
@@ -3650,7 +3650,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                     )}
                   </div>
 
-                  <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden text-xs flex flex-col justify-between">
+                  <div className="bg-white rounded-xl border border-slate-200 overflow-hidden text-xs flex flex-col justify-between">
                     <div className="divide-y divide-slate-100">
                       <div className="px-4 py-2.5 flex justify-between">
                         <span className="text-slate-600">Flete base de transporte</span>
@@ -3690,7 +3690,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 </div>
 
                 {/* Student Justification (Optional, no KPIs or AI suggestion) */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+                <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
                   <label htmlFor="student-note" className="block text-xs font-bold text-slate-800">
                     Justificación breve (opcional)
                   </label>
@@ -3775,30 +3775,30 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                       : Math.max(1, practiceRounds.length);
 
                   return (
-                    <div className={`p-5 rounded-2xl border ${verdictLabel.color} space-y-2`}>
+                    <div className={`p-5 rounded-xl border ${verdictLabel.color} space-y-2`}>
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="text-[11px] font-bold uppercase tracking-wider opacity-80">
-                            Resultado de tu Operación
+                          <div className="text-xs font-semibold opacity-80">
+                            Resultado de tu operación
                           </div>
-                          <h2 className="text-xl font-extrabold tracking-tight">{verdictLabel.title}</h2>
+                          <h2 className="text-xl font-bold tracking-tight">{verdictLabel.title}</h2>
                           <div className="text-xs opacity-90">{activeMission.title}</div>
                         </div>
                         <div className="flex items-center gap-2.5 shrink-0">
-                          <div className="px-4 py-2 rounded-2xl bg-white border border-current/20 text-center">
-                            <div className="text-2xl font-black font-mono tabular-nums">
+                          <div className="px-4 py-2 rounded-lg bg-white border border-current/20 text-center">
+                            <div className="text-2xl font-bold font-mono tabular-nums">
                               {report.scoreOutOf10.toFixed(1)}
                             </div>
-                            <div className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                              esta tarea / 10
+                            <div className="text-[11px] font-medium opacity-75">
+                              Esta tarea / 10
                             </div>
                           </div>
-                          <div className="px-4 py-2 rounded-2xl bg-[#1A4CE0] text-white text-center shadow-xs">
-                            <div className="text-2xl font-black font-mono tabular-nums">
+                          <div className="px-4 py-2 rounded-lg bg-[#1A4CE0] text-white text-center shadow-xs">
+                            <div className="text-2xl font-bold font-mono tabular-nums">
                               {accumulatedDisplayPts.toFixed(1)}
                             </div>
-                            <div className="text-[10px] font-bold uppercase tracking-wider opacity-90">
-                              pts acum. ({accumulatedCount})
+                            <div className="text-[11px] font-medium opacity-90">
+                              Pts acum. ({accumulatedCount})
                             </div>
                           </div>
                         </div>
@@ -3831,7 +3831,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                       isTeacherPaced && (liveRoom.currentCaseIndex || 0) > activeLiveCaseIndex;
 
                     return (
-                      <div className="bg-white rounded-2xl border border-[#1A4CE0]/30 p-4 sm:p-5 space-y-3">
+                      <div className="bg-white rounded-xl border border-[#1A4CE0]/30 p-4 sm:p-5 space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#1A4CE0]">
@@ -3943,7 +3943,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
 
                 {/* Individual Practice Accumulated Points Card */}
                 {liveRole === 'none' && practiceRounds.length > 0 && (
-                  <div className="bg-white rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-2.5">
+                  <div className="bg-white rounded-xl border border-emerald-200 p-4 sm:p-5 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="text-xs font-bold text-emerald-800">
@@ -4033,15 +4033,15 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 </div>
 
                 {/* Decision-by-decision breakdown */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+                  <h3 className="text-xs font-semibold text-slate-600">
                     Revisión de todas tus decisiones
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {endGameAudit.decisions.map((item) => (
                       <div
                         key={item.id}
-                        className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
+                        className={`p-3.5 rounded-lg border text-xs flex items-start gap-2.5 ${
                           item.status === 'correct'
                             ? 'border-emerald-200 bg-emerald-50/50'
                             : item.status === 'partial'
@@ -4071,7 +4071,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 </div>
 
                 {/* Incoterm Cost & Risk Distribution (Only revealed at end of game) */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <div className="flex items-center gap-2">
                       <Scale className="w-4 h-4 text-[#1A4CE0] shrink-0" />
@@ -4228,7 +4228,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                                           : 'bg-[#EFF4FF] border-[#1A4CE0]/30 text-slate-900'
                                     }`}
                                   >
-                                    <span>📍 {enterNode.point.name}</span>
+                                    <span>{enterNode.point.name}</span>
                                     <span>{enterNode.badgeLabel}</span>
                                   </div>
                                 )}
@@ -4284,7 +4284,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                                     : 'bg-[#EFF4FF] border-[#1A4CE0]/30 text-slate-900'
                                 }`}
                               >
-                                <span>📍 {finalNode.point.name}</span>
+                                <span>{finalNode.point.name}</span>
                                 <span>{finalNode.badgeLabel}</span>
                               </div>
                             );
@@ -4300,7 +4300,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 </div>
 
                 {/* What could have been better */}
-                <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                     <Lightbulb className="w-4 h-4 text-[#1A4CE0]" />
                     <span>¿Qué podría haber sido mejor?</span>
@@ -4450,7 +4450,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
       {/* History Modal */}
       {historyOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <ClipboardCheck className="w-4 h-4 text-[#1A4CE0]" />
@@ -4475,7 +4475,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
               <button
                 type="button"
                 onClick={() => setHistoryOpen(false)}
-                className="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -4494,7 +4494,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 submissions.map((s) => (
                   <div
                     key={s.id}
-                    className="p-3.5 rounded-xl border border-slate-200 bg-[#F8FAFC] space-y-1 text-xs"
+                    className="p-3.5 rounded-lg border border-slate-200 bg-[#F8FAFC] space-y-1 text-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -4525,7 +4525,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
       {/* Printable Summary Sheet (only opens after evaluation) */}
       {dossierOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl my-8 overflow-hidden flex flex-col">
+          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-3xl my-8 overflow-hidden flex flex-col">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-[#F8FAFC] print:hidden">
               <div className="flex items-center gap-2">
                 <Award className="w-5 h-5 text-[#1A4CE0]" />
@@ -4535,7 +4535,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Descargar PDF</span>
@@ -4543,7 +4543,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Imprimir</span>
@@ -4551,7 +4551,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setDossierOpen(false)}
-                  className="w-8 h-8 rounded-xl hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-lg hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -4561,7 +4561,7 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
             <div className="p-6 sm:p-8 space-y-5 bg-white text-slate-900 text-xs">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b-2 border-slate-900">
                 <div>
-                  <div className="inline-flex items-center gap-2 text-base font-black tracking-tight">
+                  <div className="inline-flex items-center gap-2 text-base font-bold tracking-tight">
                     <RouteIcon className="w-5 h-5 text-[#1A4CE0]" />
                     <span>RouteGen Freight — Caso Práctico de Transporte</span>
                   </div>
@@ -4572,34 +4572,34 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
                     Operación: <strong>{activeMission.title}</strong>
                   </div>
                 </div>
-                <div className="text-left sm:text-right font-mono bg-[#F8FAFC] p-3 rounded-xl border border-slate-200">
-                  <div className="text-[10px] uppercase font-bold text-[#1A4CE0]">Resultado</div>
-                  <div className="text-lg font-black tabular-nums">
+                <div className="text-left sm:text-right font-mono bg-[#F8FAFC] p-3 rounded-lg border border-slate-200">
+                  <div className="text-[11px] font-semibold text-[#1A4CE0]">Resultado</div>
+                  <div className="text-lg font-bold tabular-nums">
                     {report.scoreOutOf10.toFixed(1)} / 10
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono tabular-nums">
-                <div className="p-3 rounded-xl border border-slate-200 bg-[#F8FAFC]">
+                <div className="p-3 rounded-lg border border-slate-200 bg-[#F8FAFC]">
                   <div className="text-[10px] text-slate-500 font-sans">Contrato / Carga</div>
                   <div className="font-bold mt-0.5">
                     {effectiveIncoterm} · {effectiveLoadUnit.replace('_', ' ')}
                   </div>
                 </div>
-                <div className="p-3 rounded-xl border border-slate-200 bg-[#F8FAFC]">
+                <div className="p-3 rounded-lg border border-slate-200 bg-[#F8FAFC]">
                   <div className="text-[10px] text-slate-500 font-sans">Distancia / Plazo</div>
                   <div className="font-bold mt-0.5">
                     {report.totalDistanceKm.toLocaleString('es-ES')} km · {report.totalDays} días
                   </div>
                 </div>
-                <div className="p-3 rounded-xl border border-slate-200 bg-[#F8FAFC]">
+                <div className="p-3 rounded-lg border border-slate-200 bg-[#F8FAFC]">
                   <div className="text-[10px] text-slate-500 font-sans">Coste Total</div>
                   <div className="font-bold mt-0.5">
                     {report.costBreakdown.totalEur.toLocaleString('es-ES')} €
                   </div>
                 </div>
-                <div className="p-3 rounded-xl border border-slate-200 bg-[#F8FAFC]">
+                <div className="p-3 rounded-lg border border-slate-200 bg-[#F8FAFC]">
                   <div className="text-[10px] text-slate-500 font-sans">Tramos de Ruta</div>
                   <div className="font-bold mt-0.5 text-slate-900">
                     {report.computedLegs.length} tramo(s)
@@ -4608,10 +4608,10 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Itinerario Diseñado
+                <h4 className="text-xs font-semibold text-slate-600">
+                  Itinerario diseñado
                 </h4>
-                <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
+                <div className="border border-slate-200 rounded-lg divide-y divide-slate-100">
                   {report.computedLegs.map((leg, i) => {
                     const carrier = RA2_CARRIERS.find((c) => c.id === leg.carrierId);
                     return (
@@ -4631,10 +4631,10 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <h4 className="text-xs font-semibold text-slate-600">
                   Reparto Incoterm ({incotermBreakdown.code} · {incotermBreakdown.fullName})
                 </h4>
-                <div className="p-3 rounded-xl border border-slate-200 bg-[#F8FAFC] space-y-1.5 text-[11px]">
+                <div className="p-3 rounded-lg border border-slate-200 bg-[#F8FAFC] space-y-1.5 text-[11px]">
                   <div>
                     <strong>Riesgo:</strong> {incotermBreakdown.riskTransferPoint}
                   </div>
@@ -4648,10 +4648,10 @@ export const Ra2LabView: React.FC<Ra2LabViewProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Puntos de Mejora Sugeridos
+                <h4 className="text-xs font-semibold text-slate-600">
+                  Puntos de mejora sugeridos
                 </h4>
-                <ul className="p-3 rounded-xl border border-slate-200 bg-[#F8FAFC] space-y-1 list-disc pl-6">
+                <ul className="p-3 rounded-lg border border-slate-200 bg-[#F8FAFC] space-y-1 list-disc pl-6">
                   {endGameAudit.improvements.map((tip, idx) => (
                     <li key={idx}>{tip}</li>
                   ))}

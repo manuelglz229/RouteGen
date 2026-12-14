@@ -386,13 +386,13 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
     <>
       {activeTab === 'simulator' && !isAdmin && (
         <main className="flex-1 flex items-center justify-center bg-[#F4F6FA] p-6">
-          <div className="w-full max-w-lg bg-white border border-slate-200/90 rounded-3xl shadow-sm p-7 sm:p-10 text-center space-y-5">
-            <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
-              <Wrench className="w-7 h-7" />
+          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-xl shadow-xs p-7 sm:p-10 text-center space-y-5">
+            <div className="mx-auto w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+              <Wrench className="w-6 h-6" />
             </div>
 
             <div className="space-y-2">
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Simulador de Rutas · En desarrollo
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -406,7 +406,7 @@ const SimulatorWorkspace: React.FC<SimulatorWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('lab')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer"
               >
                 <GraduationCap className="w-4 h-4" />
                 <span>Ir a Práctica</span>
@@ -581,7 +581,7 @@ export default function App() {
     }
   });
   const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
-    initialRoomParam ? 'lab' : 'simulator'
+    initialRoomParam ? 'lab' : 'corridors'
   );
   const [origin, setOrigin] = useState<PlacePoint | null>(null);
   const [destination, setDestination] = useState<PlacePoint | null>(null);
@@ -838,28 +838,36 @@ export default function App() {
   // Login Gate: Google Auth, Kahoot Room Code + Name, or Temporary Guest
   if (!currentUser) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0F172A] p-4 text-white">
-        <div className="bg-white/98 text-slate-900 rounded-3xl shadow-2xl border border-white/20 p-7 sm:p-8 max-w-md w-full space-y-5 text-center backdrop-blur-xl">
-          <div className="w-14 h-14 rounded-2xl bg-[#1A4CE0] text-white flex items-center justify-center mx-auto shadow-lg shadow-blue-500/30">
-            <RouteIcon className="w-7 h-7" />
+      <div
+        className="min-h-screen w-full flex items-center justify-center bg-[#F4F6FA] p-4 text-slate-900"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px)',
+          backgroundSize: '32px 32px',
+        }}
+      >
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-7 sm:p-8 max-w-md w-full space-y-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-[#1A4CE0] text-white flex items-center justify-center shrink-0">
+              <RouteIcon className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold tracking-tight text-slate-900">RouteGen Freight</h1>
+              <p className="text-xs text-slate-500">
+                Inteligencia geoespacial y simulación de transporte
+              </p>
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <h1 className="text-xl font-black tracking-tight text-slate-900">RouteGen Freight</h1>
-            <p className="text-xs text-slate-500">
-              Plataforma Docente y Operativa de Simulación Logística
-            </p>
-          </div>
-
-          <div className="space-y-3 pt-1">
+          <div className="border-t border-slate-100 pt-5 space-y-3">
             {kahootOpen ? (
               <form
                 onSubmit={handleKahootGateJoin}
-                className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#1A4CE0]/30 space-y-3 text-left"
+                className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-3 text-left"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-slate-900">
-                    Entrar a Sala en Vivo (Modo Clase)
+                  <span className="text-xs font-semibold text-slate-900">
+                    Acceso a sala en vivo
                   </span>
                   <button
                     type="button"
@@ -867,13 +875,13 @@ export default function App() {
                       setKahootOpen(false);
                       setLoginError(null);
                     }}
-                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="text-xs font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
                   >
-                    Cerrar
+                    Volver
                   </button>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
                     Código de sala
                   </label>
                   <input
@@ -882,12 +890,12 @@ export default function App() {
                     onChange={(e) => setKahootCode(e.target.value.toUpperCase())}
                     maxLength={8}
                     placeholder="EJ. K7M4P2"
-                    className="w-full h-11 px-3 rounded-xl bg-white border border-slate-200 text-center text-base font-black font-mono tracking-[0.2em] uppercase text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                    className="w-full h-10 px-3 rounded-lg bg-white border border-slate-200 text-center text-sm font-bold font-mono tracking-[0.2em] uppercase text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Tu nombre y apellidos
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Nombre completo
                   </label>
                   <input
                     type="text"
@@ -895,14 +903,14 @@ export default function App() {
                     onChange={(e) => setKahootName(e.target.value)}
                     maxLength={48}
                     placeholder="Ej. Carlos Pérez"
-                    className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                    className="w-full h-10 px-3 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  Entrar directamente al reto
+                  Entrar a la sala
                 </button>
               </form>
             ) : (
@@ -912,57 +920,51 @@ export default function App() {
                   setKahootOpen(true);
                   setLoginError(null);
                 }}
-                className="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <GraduationCap className="w-4 h-4" />
-                <span>Tengo código de clase (Entrar sin cuenta)</span>
+                <span>Entrar con código de clase</span>
               </button>
             )}
-
-            <div className="relative flex py-0.5 items-center">
-              <div className="flex-grow border-t border-slate-200"></div>
-              <span className="flex-shrink mx-3 text-[11px] text-slate-400 font-medium">o bien</span>
-              <div className="flex-grow border-t border-slate-200"></div>
-            </div>
 
             <button
               type="button"
               disabled={googleSigningIn}
               onClick={() => void handleGoogleLogin()}
-              className="w-full py-3.5 px-5 rounded-2xl bg-[#1A4CE0] hover:bg-[#153DB8] disabled:opacity-60 text-white text-xs font-bold flex items-center justify-center gap-2.5 shadow-lg shadow-blue-600/20 transition-all cursor-pointer disabled:cursor-wait"
+              className="w-full py-2.5 px-4 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 disabled:opacity-60 text-slate-800 text-xs font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:cursor-wait"
             >
               {googleSigningIn ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin text-[#1A4CE0]" />
               ) : (
-                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 fill-current text-slate-700" viewBox="0 0 24 24">
                   <path d="M12.24 10.28V14h5.45c-.24 1.46-1.65 4.28-5.45 4.28-3.28 0-5.96-2.72-5.96-6s2.68-6 5.96-6c1.87 0 3.12.79 3.84 1.47l2.64-2.54C17.15 3.99 14.88 3 12.24 3 7.02 3 2.78 7.24 2.78 12.46s4.24 9.46 9.46 9.46c5.46 0 9.08-3.84 9.08-9.24 0-.64-.07-1.12-.18-1.64h-8.9z" />
                 </svg>
               )}
               <span>
                 {googleSigningIn
                   ? 'Conectando con Google...'
-                  : 'Iniciar sesión con Google (Cuenta Real)'}
+                  : 'Continuar con Google'}
               </span>
             </button>
 
             <button
               type="button"
               onClick={handleGuestLogin}
-              className="w-full py-3 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-lg bg-[#F8FAFC] hover:bg-slate-100 border border-slate-200/80 text-slate-600 text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              <Users className="w-4 h-4 text-slate-500" />
-              <span>Entrar como invitado temporal (práctica libre)</span>
+              <Users className="w-3.5 h-3.5 text-slate-500" />
+              <span>Acceso libre temporal</span>
             </button>
           </div>
 
           {loginError && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 text-left space-y-2">
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 text-left space-y-2">
               <p>{loginError}</p>
               {showRedirectFallback && (
                 <button
                   type="button"
                   onClick={() => void handleGoogleRedirectFallback()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
                 >
                   <span>Reintentar con redirección de Google</span>
                 </button>
@@ -970,8 +972,8 @@ export default function App() {
             </div>
           )}
 
-          <p className="text-[10px] text-slate-400">
-            Administrador principal configurado para <code className="font-mono text-slate-600">manuelglz229@gmail.com</code>
+          <p className="text-[11px] text-slate-400 border-t border-slate-100 pt-4 text-center">
+            Administración del sistema: <code className="font-mono text-slate-600">manuelglz229@gmail.com</code>
           </p>
         </div>
       </div>
@@ -997,14 +999,15 @@ export default function App() {
         </div>
       )}
 
-      <header className="h-14 shrink-0 bg-white border-b border-slate-200/80 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-6 z-30">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <header className="h-14 shrink-0 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-3 sm:gap-6 z-30">
+        {/* Zone 1: Brand lockup + navigation drawer trigger */}
+        <div className="flex items-center gap-2 min-w-0 shrink-0">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
             aria-label="Abrir menú de navegación"
             aria-expanded={sidebarOpen}
-            className="w-10 h-10 -ml-1 rounded-xl text-slate-700 hover:bg-slate-100 hover:text-[#1A4CE0] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 -ml-1 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -1013,31 +1016,26 @@ export default function App() {
             href="#top"
             onClick={(e) => {
               e.preventDefault();
-              setActiveTab(
-                currentUser.role === 'admin' ||
-                  currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com'
-                  ? 'simulator'
-                  : 'lab'
-              );
+              setActiveTab('corridors');
             }}
             className="inline-flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
-            <span className="w-7 h-7 rounded-xl bg-[#1A4CE0] text-white flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#1A4CE0] text-white flex items-center justify-center shrink-0">
               <RouteIcon className="w-4 h-4" />
             </span>
-            <span className="hidden sm:inline">RouteGen Freight</span>
+            <span className="hidden sm:inline">RouteGen</span>
           </a>
         </div>
 
-        {/* Primary Mode Tabs: Only Simulador & Práctica in the top bar */}
+        {/* Zone 2: Primary Geospatial Navigation + Secondary Dev/Practice Links */}
         <nav
-          aria-label="Modos principales"
-          className="flex items-center gap-1 p-1 rounded-xl bg-[#F3F5F8] border border-slate-200/70 shrink-0"
+          aria-label="Navegación principal"
+          className="flex items-center gap-4 sm:gap-6 h-full min-w-0"
         >
           {(
             [
-              { id: 'simulator' as const, label: 'Simulador' },
-              { id: 'lab' as const, label: 'Práctica' },
+              { id: 'corridors' as const, label: 'Rutas logísticas' },
+              { id: 'directory' as const, label: 'Infraestructuras' },
             ]
           ).map((item) => {
             const active = activeTab === item.id;
@@ -1046,61 +1044,86 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`whitespace-nowrap shrink-0 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                className={`h-full inline-flex items-center px-0.5 sm:px-1 border-b-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-white text-[#1A4CE0] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'border-[#1A4CE0] text-[#1A4CE0]'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {item.label}
               </button>
             );
           })}
+
+          <span className="hidden lg:block h-4 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+
+          <div className="hidden lg:flex items-center gap-4 h-full shrink-0">
+            {(
+              [
+                { id: 'lab' as const, label: 'Práctica' },
+                { id: 'simulator' as const, label: 'Simulador · Dev' },
+                ...(currentUser.role === 'admin' ||
+                currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com'
+                  ? [{ id: 'admin' as const, label: 'Admin' }]
+                  : []),
+              ]
+            ).map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`h-full inline-flex items-center px-0.5 border-b-2 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'border-slate-700 text-slate-900 font-semibold'
+                      : 'border-transparent text-slate-400 hover:text-slate-700'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </nav>
 
+        {/* Zone 3: Account & Primary Tools */}
         <div className="flex items-center gap-2 shrink-0">
           {(currentUser.role === 'admin' ||
             currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com') && (
             <>
               <button
                 type="button"
-                onClick={() => setActiveTab('admin')}
-                className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold whitespace-nowrap cursor-pointer"
-              >
-                ADMIN
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setSavedRoutesModalOpen(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer"
                 title="Ver rutas guardadas"
               >
-                <Bookmark className="w-3.5 h-3.5 text-[#1A4CE0]" />
-                <span className="hidden md:inline">Favoritas</span>
+                <Bookmark className="w-3.5 h-3.5 text-slate-500" />
+                <span className="hidden lg:inline">Favoritas</span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleExportJson}
-                disabled={alternatives.length === 0}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] disabled:bg-slate-100 disabled:text-slate-400 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Exportar JSON</span>
-              </button>
+              {alternatives.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleExportJson}
+                  className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Exportar</span>
+                </button>
+              )}
             </>
           )}
 
           <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
             <div className="text-right hidden lg:block leading-tight">
-              <div className="text-xs font-bold text-slate-900">{currentUser.displayName}</div>
-              <div className="text-[10px] text-slate-500">{currentUser.company}</div>
+              <div className="text-xs font-semibold text-slate-900">{currentUser.displayName}</div>
+              <div className="text-[11px] text-slate-500">{currentUser.company}</div>
             </div>
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+              className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
               title="Cerrar sesión"
             >
               <LogOut className="w-4 h-4" />
@@ -1109,26 +1132,26 @@ export default function App() {
         </div>
       </header>
 
-      {/* Collapsible Navigation Sidebar Drawer */}
+      {/* Collapsible Mobile/Utility Navigation Drawer */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Menú de navegación">
           <div
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] transition-opacity"
+            className="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px] transition-opacity"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-white border-r border-slate-200 shadow-2xl flex flex-col">
-            <div className="h-14 px-4 border-b border-slate-200/80 flex items-center justify-between shrink-0">
+          <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-white border-r border-slate-200 shadow-xl flex flex-col">
+            <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between shrink-0">
               <div className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 whitespace-nowrap">
-                <span className="w-7 h-7 rounded-xl bg-[#1A4CE0] text-white flex items-center justify-center">
+                <span className="w-7 h-7 rounded-lg bg-[#1A4CE0] text-white flex items-center justify-center">
                   <RouteIcon className="w-4 h-4" />
                 </span>
-                <span>RouteGen Freight</span>
+                <span>RouteGen</span>
               </div>
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
                 aria-label="Cerrar menú"
-                className="w-9 h-9 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1136,21 +1159,13 @@ export default function App() {
 
             <div className="flex-1 overflow-y-auto p-3 space-y-5">
               <div className="space-y-1">
-                <div className="px-3 py-1 text-[11px] font-semibold text-slate-400">
-                  Espacios principales
+                <div className="px-3 py-1 text-[11px] font-medium text-slate-400">
+                  Módulos principales
                 </div>
                 {(
                   [
-                    {
-                      id: 'simulator' as const,
-                      label:
-                        currentUser.role === 'admin' ||
-                        currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com'
-                          ? 'Simulador de Rutas'
-                          : 'Simulador (En desarrollo)',
-                      Icon: RouteIcon,
-                    },
-                    { id: 'lab' as const, label: 'Práctica (Casos)', Icon: GraduationCap },
+                    { id: 'corridors' as const, label: 'Rutas Logísticas', Icon: Compass },
+                    { id: 'directory' as const, label: 'Infraestructuras Logísticas', Icon: Building2 },
                   ]
                 ).map(({ id, label, Icon }) => {
                   const active = activeTab === id;
@@ -1162,10 +1177,10 @@ export default function App() {
                         setActiveTab(id);
                         setSidebarOpen(false);
                       }}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'bg-[#EFF4FF] text-[#1A4CE0]'
-                          : 'text-slate-700 hover:bg-slate-100'
+                          ? 'bg-[#EFF4FF] text-[#1A4CE0] font-semibold'
+                          : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       <Icon className="w-4 h-4 shrink-0" />
@@ -1176,13 +1191,21 @@ export default function App() {
               </div>
 
               <div className="space-y-1 pt-2 border-t border-slate-100">
-                <div className="px-3 py-1 text-[11px] font-semibold text-slate-400">
-                  Red mundial y guías
+                <div className="px-3 py-1 text-[11px] font-medium text-slate-400">
+                  Secundario y en desarrollo
                 </div>
                 {(
                   [
-                    { id: 'directory' as const, label: 'Estructuras Logísticas', Icon: Building2 },
-                    { id: 'corridors' as const, label: 'Rutas Principales', Icon: Compass },
+                    { id: 'lab' as const, label: 'Práctica (Casos)', Icon: GraduationCap },
+                    {
+                      id: 'simulator' as const,
+                      label:
+                        currentUser.role === 'admin' ||
+                        currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com'
+                          ? 'Simulador de Rutas'
+                          : 'Simulador (En desarrollo)',
+                      Icon: RouteIcon,
+                    },
                     ...(currentUser.role === 'admin' ||
                     currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com'
                       ? [{ id: 'admin' as const, label: 'Panel Admin', Icon: Shield }]
@@ -1198,10 +1221,10 @@ export default function App() {
                         setActiveTab(id);
                         setSidebarOpen(false);
                       }}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'bg-[#EFF4FF] text-[#1A4CE0]'
-                          : 'text-slate-700 hover:bg-slate-100'
+                          ? 'bg-[#EFF4FF] text-[#1A4CE0] font-semibold'
+                          : 'text-slate-600 hover:bg-slate-50'
                       }`}
                     >
                       <Icon className="w-4 h-4 shrink-0" />
@@ -1214,7 +1237,7 @@ export default function App() {
               {(currentUser.role === 'admin' ||
                 currentUser.email?.toLowerCase() === 'manuelglz229@gmail.com') && (
                 <div className="space-y-1 pt-2 border-t border-slate-100">
-                  <div className="px-3 py-1 text-[11px] font-semibold text-slate-400">
+                  <div className="px-3 py-1 text-[11px] font-medium text-slate-400">
                     Herramientas
                   </div>
                   <button
@@ -1223,7 +1246,7 @@ export default function App() {
                       setSidebarOpen(false);
                       setSavedRoutesModalOpen(true);
                     }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Bookmark className="w-4 h-4 text-[#1A4CE0] shrink-0" />
                     <span>Rutas Favoritas</span>
@@ -1235,7 +1258,7 @@ export default function App() {
                       setSidebarOpen(false);
                       handleExportJson();
                     }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
                   >
                     <Download className="w-4 h-4 text-slate-500 shrink-0" />
                     <span>Exportar JSON</span>
@@ -1244,9 +1267,9 @@ export default function App() {
               )}
             </div>
 
-            <div className="p-4 border-t border-slate-200/80 bg-[#F8FAFC] flex items-center justify-between gap-2 shrink-0">
+            <div className="p-4 border-t border-slate-200 bg-[#F8FAFC] flex items-center justify-between gap-2 shrink-0">
               <div className="min-w-0 leading-tight">
-                <div className="text-xs font-bold text-slate-900 truncate">
+                <div className="text-xs font-semibold text-slate-900 truncate">
                   {currentUser.displayName}
                 </div>
                 <div className="text-[11px] text-slate-500 truncate">{currentUser.company}</div>
@@ -1257,7 +1280,7 @@ export default function App() {
                   setSidebarOpen(false);
                   void handleLogout();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Salir</span>

@@ -197,29 +197,28 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5">
-      <div className="bg-white w-full max-w-6xl h-[92vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div className="bg-white w-full max-w-6xl h-[92vh] rounded-xl shadow-xl border border-slate-200 flex flex-col overflow-hidden">
         {/* Top Modal Header */}
         <div className="px-4 sm:px-6 py-4 border-b border-slate-200/80 flex items-start justify-between gap-3 shrink-0 bg-white">
           <div className="min-w-0 space-y-1">
             {connectionsResult ? (
               <>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span
-                    className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold text-white"
+                    className="font-semibold"
                     style={{
-                      backgroundColor:
-                        STRUCTURE_KIND_META[connectionsResult.origin.kind].color,
+                      color: STRUCTURE_KIND_META[connectionsResult.origin.kind].color,
                     }}
                   >
                     {connectionsResult.origin.kindLabel}
                   </span>
                   {connectionsResult.origin.code && (
-                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800">
-                      {connectionsResult.origin.code}
+                    <span className="font-mono font-medium text-slate-500">
+                      · {connectionsResult.origin.code}
                     </span>
                   )}
-                  <span className="text-xs font-semibold text-[#1A4CE0] bg-[#EFF4FF] px-2.5 py-0.5 rounded-md">
-                    {connectionsResult.connections.length.toLocaleString('es-ES')} conexiones
+                  <span className="font-mono font-semibold text-[#1A4CE0]">
+                    · {connectionsResult.connections.length.toLocaleString('es-ES')} conexiones
                   </span>
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug truncate">
@@ -244,7 +243,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
               <button
                 type="button"
                 onClick={() => onViewInMap(connectionsResult)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#EFF4FF] hover:bg-[#E1EAFF] text-[#1A4CE0] text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF4FF] hover:bg-[#E1EAFF] text-[#1A4CE0] text-xs font-semibold transition-colors cursor-pointer"
               >
                 <MapIcon className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Ver todas en mapa</span>
@@ -254,7 +253,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Cerrar listado de conexiones"
-              className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -269,7 +268,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
           </div>
         ) : errorMsg ? (
           <div className="flex-1 flex items-center justify-center p-8">
-            <div className="max-w-md rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs text-rose-800 text-center space-y-2">
+            <div className="max-w-md rounded-xl bg-rose-50 border border-rose-200 p-4 text-xs text-rose-800 text-center space-y-2">
               <p className="font-semibold">{errorMsg}</p>
             </div>
           </div>
@@ -285,7 +284,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                     value={filterText}
                     onChange={(e) => setFilterText(e.target.value)}
                     placeholder="Buscar destino, ciudad, país, código IATA/LOCODE, aerolínea o canal..."
-                    className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0] focus:ring-2 focus:ring-[#1A4CE0]/15"
+                    className="w-full pl-9 pr-8 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0] focus:ring-2 focus:ring-[#1A4CE0]/15"
                   />
                   {filterText && (
                     <button
@@ -300,7 +299,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
 
                 <div className="flex flex-wrap items-center gap-2">
                   {availableModes.length > 1 && (
-                    <div className="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-xl">
+                    <div className="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-lg">
                       <button
                         type="button"
                         onClick={() => {
@@ -309,7 +308,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                           setTeuFilter('all');
                           setCargoFilter('all');
                         }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
                           modeFilter === 'all'
                             ? 'bg-[#1A4CE0] text-white'
                             : 'text-slate-600 hover:bg-slate-100'
@@ -327,7 +326,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                             setTeuFilter('all');
                             setCargoFilter('all');
                           }}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
                             modeFilter === m
                               ? 'bg-[#1A4CE0] text-white'
                               : 'text-slate-600 hover:bg-slate-100'
@@ -343,7 +342,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setOnlyAlerts((v) => !v)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
                         onlyAlerts
                           ? 'bg-amber-600 border-amber-600 text-white'
                           : 'bg-white border-amber-300 text-amber-800 hover:bg-amber-50'
@@ -358,7 +357,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                     value={tradeFilter}
                     onChange={(e) => setTradeFilter(e.target.value as 'all' | TradeIntensity)}
                     aria-label="Filtrar por nivel de comercio"
-                    className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                   >
                     {dynamicTradeOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -371,7 +370,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                     value={teuFilter}
                     onChange={(e) => setTeuFilter(e.target.value)}
                     aria-label="Filtrar por capacidad o unidad"
-                    className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                   >
                     {dynamicCapOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -386,7 +385,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                       setCargoFilter(e.target.value as 'all' | CargoCapabilityTag)
                     }
                     aria-label="Filtrar por tipo de carga"
-                    className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                   >
                     {dynamicCargoOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -400,7 +399,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                     onChange={(e) =>
                       setSortBy(e.target.value as 'default' | 'distance' | 'duration' | 'name')
                     }
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                   >
                     <option value="default">Orden: Relevancia</option>
                     <option value="distance">Menor distancia</option>
@@ -455,24 +454,24 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                     return (
                       <div
                         key={conn.id}
-                        className="rounded-2xl border border-slate-200/90 hover:border-slate-300 bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-2.5 transition-all"
+                        className="rounded-xl border border-slate-200 hover:border-slate-300 bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-2.5 transition-colors"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-start gap-2.5 min-w-0">
                             <span
-                              className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white"
+                              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white"
                               style={{ backgroundColor: modeMeta.color }}
                             >
                               <ModeIcon className="w-4 h-4" />
                             </span>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+                                <span className="text-xs sm:text-sm font-semibold text-slate-900 leading-snug">
                                   {conn.toStructure.name}
                                 </span>
                                 {conn.toStructure.code && (
-                                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                                    {conn.toStructure.code}
+                                  <span className="font-mono text-[11px] font-medium text-slate-500">
+                                    · {conn.toStructure.code}
                                   </span>
                                 )}
                               </div>
@@ -500,41 +499,41 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                           const destTeu = getStructureTeuInfo(conn.toStructure);
                           const tradeMeta = TRADE_INTENSITY_META[teuInfo.tradeIntensity];
                           return (
-                            <div className="space-y-1.5">
-                              <div className="flex flex-wrap items-center gap-1">
+                            <div className="space-y-1 text-[11px] bg-[#F8FAFC] border border-slate-200/70 rounded-lg px-2.5 py-2">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                 <span
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold"
-                                  style={{
-                                    backgroundColor: tradeMeta.bgColor,
-                                    color: tradeMeta.textColor,
-                                    borderColor: tradeMeta.borderColor,
-                                  }}
+                                  className="inline-flex items-center gap-1 font-semibold"
+                                  style={{ color: tradeMeta.textColor }}
                                 >
-                                  <TrendingUp className="w-2.5 h-2.5" />
+                                  <TrendingUp className="w-3 h-3" />
                                   <span>{tradeMeta.shortLabel}</span>
                                 </span>
-                                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-semibold">
+                                <span className="text-slate-300">·</span>
+                                <span className="font-medium text-slate-700">
                                   {teuInfo.capacityEquivalentLabel}
                                 </span>
                               </div>
-                              <div className="flex flex-wrap items-center gap-1">
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 text-slate-700 text-[10px] font-medium">
-                                  <CalendarClock className="w-2.5 h-2.5 text-slate-500" />
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-600">
+                                <span className="inline-flex items-center gap-1">
+                                  <CalendarClock className="w-3 h-3 text-slate-400" />
                                   <span>{teuInfo.frequencyLabel}</span>
                                 </span>
                                 {typeof destTeu.annualTeuMillions === 'number' && (
-                                  <span className="px-1.5 py-0.5 rounded bg-[#EFF4FF] text-[#1A4CE0] text-[10px] font-semibold font-mono">
-                                    ~{destTeu.annualTeuMillions.toLocaleString('es-ES')}M TEU/año
-                                  </span>
+                                  <>
+                                    <span className="text-slate-300">·</span>
+                                    <span className="font-mono font-semibold text-[#1A4CE0]">
+                                      ~{destTeu.annualTeuMillions.toLocaleString('es-ES')}M TEU/año
+                                    </span>
+                                  </>
                                 )}
-                                {teuInfo.cargoCapabilities.slice(0, 4).map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="px-1.5 py-0.5 rounded border border-slate-200 text-slate-600 text-[9px] font-bold"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
+                                {teuInfo.cargoCapabilities.length > 0 && (
+                                  <>
+                                    <span className="text-slate-300">·</span>
+                                    <span className="text-slate-500">
+                                      {teuInfo.cargoCapabilities.slice(0, 4).join(' · ')}
+                                    </span>
+                                  </>
+                                )}
                               </div>
                             </div>
                           );
@@ -546,11 +545,8 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
 
                         <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                           <span
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded-md"
-                            style={{
-                              backgroundColor: modeMeta.bgLight,
-                              color: modeMeta.textDark,
-                            }}
+                            className="text-[11px] font-semibold"
+                            style={{ color: modeMeta.textDark }}
                           >
                             {conn.modeLabel}
                           </span>
@@ -559,7 +555,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                             <button
                               type="button"
                               onClick={() => onViewInMap(connectionsResult, conn.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#EFF4FF] hover:bg-[#E1EAFF] text-[#1A4CE0] text-[11px] font-semibold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EFF4FF] hover:bg-[#E1EAFF] text-[#1A4CE0] text-[11px] font-semibold transition-colors cursor-pointer"
                             >
                               <MapIcon className="w-3 h-3" />
                               <span>Ver en mapa</span>
@@ -569,7 +565,7 @@ export const ConnectionsListModal: React.FC<ConnectionsListModalProps> = ({
                               onClick={() =>
                                 onSimulateConnection(connectionsResult.origin, conn)
                               }
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-900 hover:bg-[#1A4CE0] text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#1A4CE0] text-white text-[11px] font-semibold transition-colors cursor-pointer"
                             >
                               <span>Simular</span>
                               <ArrowRight className="w-3 h-3" />

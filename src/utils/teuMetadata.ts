@@ -24,9 +24,11 @@ export const PORT_ANNUAL_TEU_BENCHMARKS: Record<string, number> = {
   CNNGB: 35.3,
   CNSZX: 29.9,
   CNTAO: 26.4,
+  CNQDG: 26.4,
   CNCAN: 25.4,
   KRPUS: 22.7,
   CNTXG: 22.2,
+  CNTJN: 22.2,
   HKHKG: 14.4,
   CNXMN: 12.6,
   CNDLC: 5.0,
@@ -36,26 +38,41 @@ export const PORT_ANNUAL_TEU_BENCHMARKS: Record<string, number> = {
   THLCH: 8.9,
   VNSGN: 8.4,
   IDJKT: 7.6,
+  PHMNL: 5.3,
   JPTYO: 4.5,
   JPYOK: 3.0,
   JPOSA: 2.4,
   JPUKB: 2.8,
+  JPKOB: 2.8,
+  JPNGO: 2.7,
 
   // Middle East, South Asia & Africa
   AEJEA: 14.5,
+  AEAUH: 4.9,
   INNSA: 6.4,
   INMUN: 7.4,
+  INMAA: 1.6,
+  LKCMB: 6.9,
+  PKKHI: 2.1,
   SAJED: 5.6,
+  QAHMD: 1.4,
   OMSOH: 1.9,
   MAPTM: 8.6,
+  MACAS: 1.1,
   EGPSD: 4.1,
   EGALY: 1.9,
+  ILHFA: 1.5,
+  KEMBA: 1.6,
+  NGLOS: 1.5,
+  SNDKR: 0.8,
+  CIABJ: 0.9,
   ZADUR: 2.6,
   ZACPT: 0.9,
 
   // Europe & Mediterranean
   NLRTM: 13.8,
   BEANR: 12.5,
+  BEZEE: 1.9,
   DEHAM: 7.7,
   GRPIR: 5.1,
   ESVLC: 4.8,
@@ -64,10 +81,14 @@ export const PORT_ANNUAL_TEU_BENCHMARKS: Record<string, number> = {
   GBFXT: 3.6,
   ESBCN: 3.3,
   ITGOA: 2.6,
+  ITTRS: 0.9,
+  ITNAP: 0.7,
+  ITLIV: 0.8,
   FRLEH: 2.6,
   MTMLA: 2.9,
   PLGDN: 2.1,
   TRIST: 3.1,
+  TRAMB: 3.2,
   TRMER: 2.1,
   PTSIN: 1.7,
   FRMRS: 1.4,
@@ -76,29 +97,129 @@ export const PORT_ANNUAL_TEU_BENCHMARKS: Record<string, number> = {
   SEGOT: 0.9,
   ROCND: 0.8,
   ESBIO: 0.5,
+  ESTGN: 0.3,
+  ESLPA: 1.2,
+  ESSCT: 0.5,
   ESVGO: 0.2,
   PTLEI: 0.7,
   PTLIS: 0.5,
 
-  // Americas
+  // Americas & Oceania
   USLAX: 8.6,
   USLGB: 8.0,
   USNYC: 7.8,
   USSAV: 4.9,
   BRSSZ: 4.8,
+  BRPNG: 1.3,
+  BRRIO: 0.9,
   USHOU: 3.8,
   USORF: 3.3,
+  USCHS: 2.5,
+  USMIA: 1.2,
   PAONX: 5.1,
   PABLB: 3.6,
+  PAPTY: 3.6,
   CAVAN: 3.1,
   MXZLO: 3.7,
+  MXVER: 1.2,
   COCTG: 3.4,
+  PECLL: 2.7,
+  CLVAP: 0.9,
   USOAK: 2.1,
   USSEA: 2.9,
   CAMTR: 1.6,
   ARBUE: 1.5,
   CLSAI: 1.7,
+  AUSYD: 2.8,
+  AUMEL: 3.2,
+  AUBNE: 1.6,
+  NZAKL: 0.9,
 };
+
+/**
+ * Reference annual air cargo throughput (thousand metric tons / year) for major global cargo airports.
+ */
+export const AIRPORT_CARGO_KT_BENCHMARKS: Record<string, number> = {
+  HKG: 4300,
+  MEM: 3880,
+  PVG: 3440,
+  ANC: 3380,
+  ICN: 2740,
+  SDF: 2730,
+  MIA: 2520,
+  DOH: 2350,
+  LAX: 2130,
+  TPE: 2110,
+  ORD: 1920,
+  NRT: 1900,
+  FRA: 1880,
+  CDG: 1860,
+  CAN: 2030,
+  DXB: 1800,
+  SIN: 1740,
+  LHR: 1430,
+  LEJ: 1390,
+  AMS: 1380,
+  BKK: 1210,
+  LGG: 1010,
+  BOG: 770,
+  MAD: 643,
+  GRU: 550,
+  JFK: 1460,
+  DFW: 890,
+  ATL: 620,
+  VCP: 340,
+  MEX: 580,
+  NLU: 440,
+  SCL: 390,
+  LIM: 310,
+  JNB: 340,
+  NBO: 370,
+  BCN: 156,
+  ZAZ: 130,
+  VIT: 72,
+  VLC: 15,
+};
+
+export interface TrafficLevelMeta {
+  tier: TeuTier;
+  label: string;
+  shortLabel: string;
+  bgColor: string;
+  textColor: string;
+  borderColor: string;
+}
+
+export function getTrafficLevelMeta(tier: TeuTier): TrafficLevelMeta {
+  if (tier === 'mega') {
+    return {
+      tier: 'mega',
+      label: 'Tráfico Muy Alto · Mega-Hub',
+      shortLabel: 'Tráfico Muy Alto',
+      bgColor: '#ECFDF5',
+      textColor: '#047857',
+      borderColor: '#A7F3D0',
+    };
+  }
+  if (tier === 'major') {
+    return {
+      tier: 'major',
+      label: 'Tráfico Alto · Hub Principal',
+      shortLabel: 'Tráfico Alto',
+      bgColor: '#EFF6FF',
+      textColor: '#1D4ED8',
+      borderColor: '#BFDBFE',
+    };
+  }
+  return {
+    tier: 'regional',
+    label: 'Tráfico Medio / Regional',
+    shortLabel: 'Tráfico Regional',
+    bgColor: '#F8FAFC',
+    textColor: '#475569',
+    borderColor: '#E2E8F0',
+  };
+}
 
 export const TEU_TIER_META: Record<
   TeuTier,
@@ -192,36 +313,40 @@ export function getDynamicCapacityFilters(
     case 'port':
       return [
         { id: 'all', label: 'Tráfico TEU: Todos' },
-        { id: 'mega', label: 'Mega-Hub (>10M TEU/año)' },
-        { id: 'major', label: 'Hub Principal (2M–10M TEU)' },
-        { id: 'regional', label: 'Regional (<2M TEU/año)' },
+        { id: 'mega', label: 'Muy Alto (>10M TEU/año)' },
+        { id: 'major', label: 'Alto (2M–10M TEU/año)' },
+        { id: 'regional', label: 'Medio / Feeder (<2M TEU/año)' },
       ];
     case 'rail_terminal':
       return [
-        { id: 'all', label: 'Capacidad tren: Todas' },
+        { id: 'all', label: 'Tráfico ferroviario: Todos' },
+        { id: 'mega', label: 'Muy Alto · Mega-Hub (>200k TEU/año)' },
         { id: 'rail_intl', label: 'Corredor Internacional (~85+ TEU/tren)' },
-        { id: 'rail_reg', label: 'Terminal Regional / Nacional' },
+        { id: 'rail_reg', label: 'Terminal Regional (~70 TEU/tren)' },
       ];
     case 'airport':
       return [
-        { id: 'all', label: 'Categoría aérea: Todas' },
-        { id: 'air_mega', label: 'Hub Intercontinental (>80 rutas)' },
-        { id: 'air_intl', label: 'Internacional (20–80 rutas)' },
-        { id: 'air_reg', label: 'Regional (<20 rutas)' },
+        { id: 'all', label: 'Tráfico carga aérea: Todos' },
+        { id: 'air_mega', label: 'Muy Alto · Mega-Hub (>500k t / >80 rutas)' },
+        { id: 'air_intl', label: 'Alto · Internacional (20–80 rutas)' },
+        { id: 'air_reg', label: 'Medio / Regional (<20 rutas)' },
       ];
     case 'logistics_terminal':
       return [
-        { id: 'all', label: 'Plataforma: Todas' },
-        { id: 'log_intermodal', label: 'ZAL / Puerto Seco Intermodal' },
-        { id: 'log_crossdock', label: 'Cross-dock Terrestre (FTL/LTL)' },
+        { id: 'all', label: 'Tráfico y plataforma: Todos' },
+        { id: 'mega', label: 'Tráfico Muy Alto (>300k TEU eq./año)' },
+        { id: 'major', label: 'Tráfico Alto (80k–300k TEU eq./año)' },
+        { id: 'regional', label: 'Tráfico Medio (<80k TEU eq./año)' },
+        { id: 'log_intermodal', label: 'Solo ZAL / Puerto Seco Intermodal' },
+        { id: 'log_crossdock', label: 'Solo Cross-dock Terrestre (FTL/LTL)' },
       ];
     case 'all':
     default:
       return [
-        { id: 'all', label: 'Escala / Capacidad: Todas' },
-        { id: 'global_hub', label: 'Grandes Hubs Globales' },
-        { id: 'international', label: 'Nodos Internacionales' },
-        { id: 'regional', label: 'Nodos Regionales' },
+        { id: 'all', label: 'Tráfico / Volumen: Todos' },
+        { id: 'global_hub', label: 'Tráfico Muy Alto (Mega-Hubs)' },
+        { id: 'international', label: 'Tráfico Alto (Internacionales)' },
+        { id: 'regional', label: 'Tráfico Medio / Regional' },
       ];
   }
 }
@@ -236,6 +361,10 @@ export function getDynamicCargoFilters(
         { id: 'FCL', label: CARGO_CAPABILITY_LABELS.FCL },
         { id: 'LCL', label: CARGO_CAPABILITY_LABELS.LCL },
         { id: 'REEFER', label: CARGO_CAPABILITY_LABELS.REEFER },
+        { id: 'RORO', label: CARGO_CAPABILITY_LABELS.RORO },
+        { id: 'DRY_BULK', label: CARGO_CAPABILITY_LABELS.DRY_BULK },
+        { id: 'LIQUID_BULK', label: CARGO_CAPABILITY_LABELS.LIQUID_BULK },
+        { id: 'BREAKBULK', label: CARGO_CAPABILITY_LABELS.BREAKBULK },
         { id: 'ADR', label: CARGO_CAPABILITY_LABELS.ADR },
       ];
     case 'rail_terminal':
@@ -245,6 +374,7 @@ export function getDynamicCargoFilters(
         { id: 'LCL', label: CARGO_CAPABILITY_LABELS.LCL },
         { id: 'FTL', label: CARGO_CAPABILITY_LABELS.FTL },
         { id: 'REEFER', label: CARGO_CAPABILITY_LABELS.REEFER },
+        { id: 'DRY_BULK', label: CARGO_CAPABILITY_LABELS.DRY_BULK },
         { id: 'ADR', label: CARGO_CAPABILITY_LABELS.ADR },
       ];
     case 'airport':
@@ -253,16 +383,19 @@ export function getDynamicCargoFilters(
         { id: 'AIR_ULD', label: CARGO_CAPABILITY_LABELS.AIR_ULD },
         { id: 'REEFER', label: CARGO_CAPABILITY_LABELS.REEFER },
         { id: 'LCL', label: CARGO_CAPABILITY_LABELS.LCL },
+        { id: 'ADR', label: CARGO_CAPABILITY_LABELS.ADR },
       ];
     case 'logistics_terminal':
       return [
         { id: 'all', label: 'Carga: Todas' },
-        { id: 'FTL', label: CARGO_CAPABILITY_LABELS.FTL },
-        { id: 'LTL', label: CARGO_CAPABILITY_LABELS.LTL },
         { id: 'FCL', label: CARGO_CAPABILITY_LABELS.FCL },
         { id: 'LCL', label: CARGO_CAPABILITY_LABELS.LCL },
+        { id: 'FTL', label: CARGO_CAPABILITY_LABELS.FTL },
+        { id: 'LTL', label: CARGO_CAPABILITY_LABELS.LTL },
         { id: 'REEFER', label: CARGO_CAPABILITY_LABELS.REEFER },
         { id: 'ADR', label: CARGO_CAPABILITY_LABELS.ADR },
+        { id: 'AIR_ULD', label: CARGO_CAPABILITY_LABELS.AIR_ULD },
+        { id: 'RORO', label: CARGO_CAPABILITY_LABELS.RORO },
       ];
     case 'all':
     default:
@@ -305,8 +438,8 @@ export function inferStructureTeuAndCargo(input: {
       return {
         teuTier: 'regional',
         capacityClass: 'regional',
-        teuLabel: 'Industrial / Granelero (Sin línea contenedor)',
-        cargoCapabilities: ['ADR'],
+        teuLabel: 'Industrial / Granelero (~15M–40M t/año ref.)',
+        cargoCapabilities: ['DRY_BULK', 'LIQUID_BULK', 'BREAKBULK', 'ADR'],
       };
     }
 
@@ -314,8 +447,8 @@ export function inferStructureTeuAndCargo(input: {
       return {
         teuTier: 'regional',
         capacityClass: 'regional',
-        teuLabel: 'Cabotaje Insular Regular (Feeder / Ro-Ro)',
-        cargoCapabilities: ['FCL', 'LCL', 'REEFER'],
+        teuLabel: 'Cabotaje Insular (~0,2M–0,8M TEU/año ref.)',
+        cargoCapabilities: ['FCL', 'LCL', 'RORO', 'REEFER'],
       };
     }
 
@@ -333,12 +466,16 @@ export function inferStructureTeuAndCargo(input: {
       typeof bench === 'number'
         ? `~${bench.toLocaleString('es-ES', { maximumFractionDigits: 1 })}M TEU/año (ref.)`
         : teuTier === 'major'
-          ? 'Hub Oceánico 2M–10M TEU/año (ref.)'
-          : 'Terminal Feeder / Short-Sea (<2M TEU/año)';
+          ? 'Hub Oceánico ~2M–6M TEU/año (est.)'
+          : 'Puerto Feeder / Regional ~0,2M–1,5M TEU/año';
+
     const cargoCapabilities: CargoCapabilityTag[] =
-      teuTier === 'mega' || teuTier === 'major'
-        ? ['FCL', 'LCL', 'REEFER', 'ADR']
-        : ['FCL', 'LCL', 'REEFER'];
+      teuTier === 'mega'
+        ? ['FCL', 'LCL', 'REEFER', 'ADR', 'BREAKBULK', 'DRY_BULK', 'LIQUID_BULK', 'RORO']
+        : teuTier === 'major'
+          ? ['FCL', 'LCL', 'REEFER', 'ADR', 'RORO', 'BREAKBULK']
+          : ['FCL', 'LCL', 'REEFER', 'RORO'];
+
     return {
       teuTier,
       capacityClass: teuTier,
@@ -363,31 +500,57 @@ export function inferStructureTeuAndCargo(input: {
       lower.includes('vicálvaro') ||
       lower.includes('rotterdam') ||
       lower.includes('hamburg');
+    const resolvedTier: TeuTier =
+      input.teuTier || (isIntl ? 'major' : 'regional');
+    const defaultRailLabel =
+      resolvedTier === 'mega'
+        ? '~220k+ TEU/año · >90 TEU/tren'
+        : isIntl
+          ? '~85k–200k TEU/año · ~85 TEU/tren'
+          : '~25k–75k TEU/año · ~70 TEU/tren';
+
     return {
-      teuTier: input.teuTier || (isIntl ? 'major' : 'regional'),
+      teuTier: resolvedTier,
       capacityClass: input.capacityClass || (isIntl ? 'rail_intl' : 'rail_reg'),
       teuLabel:
-        input.teuLabel ||
-        (isIntl ? 'Corredor Internacional · ~85 TEU/tren' : 'Terminal Regional · ~70 TEU/tren'),
-      cargoCapabilities: input.cargoCapabilities || ['FCL', 'LCL', 'FTL', 'ADR'],
+        input.teuLabel && /\d/.test(input.teuLabel)
+          ? `${input.teuLabel}${input.teuLabel.includes('año') ? '' : resolvedTier === 'mega' ? ' · ~220k+ TEU/año' : isIntl ? ' · ~90k TEU/año' : ' · ~40k TEU/año'}`
+          : defaultRailLabel,
+      cargoCapabilities:
+        input.cargoCapabilities ||
+        (resolvedTier === 'mega'
+          ? ['FCL', 'LCL', 'FTL', 'REEFER', 'ADR', 'DRY_BULK']
+          : ['FCL', 'LCL', 'FTL', 'ADR']),
     };
   }
 
   if (input.kind === 'airport') {
     const matchDeg = (input.connectionsHint || '').match(/(\d+)/);
     const deg = matchDeg ? Number(matchDeg[1]) : 0;
-    const capacityClass = deg >= 80 ? 'air_mega' : deg >= 20 ? 'air_intl' : 'air_reg';
-    const teuTier: TeuTier = deg >= 80 ? 'mega' : deg >= 20 ? 'major' : 'regional';
+    const airBenchKt = code ? AIRPORT_CARGO_KT_BENCHMARKS[code] : undefined;
+    const isMega = (typeof airBenchKt === 'number' && airBenchKt >= 500) || deg >= 80;
+    const isMajor = isMega || (typeof airBenchKt === 'number' && airBenchKt >= 120) || deg >= 20;
+    const capacityClass = isMega ? 'air_mega' : isMajor ? 'air_intl' : 'air_reg';
+    const teuTier: TeuTier = isMega ? 'mega' : isMajor ? 'major' : 'regional';
+
+    const airVolumeStr =
+      typeof airBenchKt === 'number'
+        ? airBenchKt >= 1000
+          ? `~${(airBenchKt / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 })}M t carga/año`
+          : `~${airBenchKt.toLocaleString('es-ES')}k t carga/año`
+        : isMega
+          ? '~750k+ t carga/año (est.)'
+          : isMajor
+            ? '~120k–500k t carga/año (est.)'
+            : '<120k t carga/año (est.)';
+
     return {
       teuTier,
       capacityClass,
-      teuLabel:
-        deg >= 80
-          ? `Hub Intercontinental · ${deg} rutas`
-          : deg >= 20
-            ? `Hub Aéreo Internacional · ${deg} rutas`
-            : 'Terminal Aérea Regional ULD',
-      cargoCapabilities: ['AIR_ULD', 'REEFER', 'LCL'],
+      teuLabel: deg > 0 ? `${airVolumeStr} · ${deg} rutas` : airVolumeStr,
+      cargoCapabilities: isMega
+        ? ['AIR_ULD', 'REEFER', 'LCL', 'ADR']
+        : ['AIR_ULD', 'REEFER', 'LCL'],
     };
   }
 
@@ -403,12 +566,28 @@ export function inferStructureTeuAndCargo(input: {
     lower.includes('logport') ||
     lower.includes('interporto') ||
     lower.includes('jafza');
+  const resolvedTier: TeuTier = input.teuTier || (isIntermodal ? 'major' : 'regional');
+  const fallbackTraffic =
+    resolvedTier === 'mega'
+      ? '~350k–950k TEU eq./año'
+      : resolvedTier === 'major'
+        ? '~120k–300k TEU eq./año'
+        : '~35k–110k TEU eq./año';
+
+  const rawLabel = input.teuLabel || '';
+  const hasNumericVolume =
+    /\d+\s*(?:k|m|mil|millones)?\s*(?:teu|t|camiones|toneladas)/i.test(rawLabel);
+
   return {
-    teuTier: input.teuTier || (isIntermodal ? 'major' : 'regional'),
+    teuTier: resolvedTier,
     capacityClass: input.capacityClass || (isIntermodal ? 'log_intermodal' : 'log_crossdock'),
-    teuLabel:
-      input.teuLabel ||
-      (isIntermodal ? 'ZAL / Puerto Seco Intermodal' : 'Plataforma Cross-dock FTL/LTL'),
+    teuLabel: rawLabel
+      ? hasNumericVolume
+        ? rawLabel
+        : `${rawLabel} · ${fallbackTraffic}`
+      : isIntermodal
+        ? `ZAL / Puerto Seco · ${fallbackTraffic}`
+        : `Cross-dock Terrestre · ${fallbackTraffic}`,
     cargoCapabilities:
       input.cargoCapabilities ||
       (isIntermodal

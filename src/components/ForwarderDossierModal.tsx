@@ -37,11 +37,11 @@ export const ForwarderDossierModal: React.FC<ForwarderDossierModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl my-8 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-3xl my-8 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
         {/* Modal Header Actions (hidden during print) */}
         <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-[#F8FAFC] print:hidden shrink-0">
           <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-[#1A4CE0] text-white flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-[#1A4CE0] text-white flex items-center justify-center">
               <Award className="w-4 h-4" />
             </span>
             <div>
@@ -53,7 +53,7 @@ export const ForwarderDossierModal: React.FC<ForwarderDossierModalProps> = ({
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Imprimir / Guardar PDF</span>
@@ -62,7 +62,7 @@ export const ForwarderDossierModal: React.FC<ForwarderDossierModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
-              className="w-8 h-8 rounded-xl hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-lg hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -97,14 +97,14 @@ export const ForwarderDossierModal: React.FC<ForwarderDossierModalProps> = ({
 
           {/* Route Overview Box */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl border border-slate-200 bg-[#F8FAFC] space-y-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Origen de Carga</div>
+            <div className="p-4 rounded-xl border border-slate-200 bg-[#F8FAFC] space-y-1">
+              <div className="text-[11px] font-medium text-slate-500">Origen de carga</div>
               <div className="text-sm font-bold text-slate-900">{origin?.name || 'Origen personalizado'}</div>
               <div className="text-xs text-slate-600">{origin?.formattedAddress}</div>
             </div>
 
-            <div className="p-4 rounded-2xl border border-slate-200 bg-[#F8FAFC] space-y-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Destino Final</div>
+            <div className="p-4 rounded-xl border border-slate-200 bg-[#F8FAFC] space-y-1">
+              <div className="text-[11px] font-medium text-slate-500">Destino final</div>
               <div className="text-sm font-bold text-slate-900">{destination?.name || 'Destino personalizado'}</div>
               <div className="text-xs text-slate-600">{destination?.formattedAddress}</div>
             </div>
@@ -112,8 +112,8 @@ export const ForwarderDossierModal: React.FC<ForwarderDossierModalProps> = ({
 
           {/* Shipment Specs & Cost Table */}
           <div className="space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Especificaciones de la Mercancía & Facturación</h4>
-            <div className="border border-slate-200 rounded-2xl overflow-hidden text-xs">
+            <h4 className="text-xs font-bold text-slate-600">Especificaciones de la mercancía y facturación</h4>
+            <div className="border border-slate-200 rounded-xl overflow-hidden text-xs">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-100/80 text-slate-700 font-semibold border-b border-slate-200">
                   <tr>
@@ -141,12 +141,12 @@ export const ForwarderDossierModal: React.FC<ForwarderDossierModalProps> = ({
 
           {/* Legs & Itinerary Breakdown */}
           <div className="space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Desglose de Itinerario y Tramos Multimodales</h4>
+            <h4 className="text-xs font-bold text-slate-600">Desglose de itinerario y tramos multimodales</h4>
             <div className="space-y-2">
               {route.legs.map((leg, idx) => (
-                <div key={leg.id || idx} className="p-3 rounded-xl border border-slate-200/90 bg-white flex items-center justify-between gap-3 text-xs">
+                <div key={leg.id || idx} className="p-3 rounded-lg border border-slate-200 bg-white flex items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-6 h-6 rounded-lg bg-slate-900 text-white font-mono font-bold text-[10px] flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-md bg-slate-900 text-white font-mono font-bold text-[10px] flex items-center justify-center shrink-0">
                       T{idx + 1}
                     </span>
                     <div className="min-w-0">
@@ -166,7 +166,7 @@ export const ForwarderDossierModal: React.FC<ForwarderDossierModalProps> = ({
           </div>
 
           {/* Environmental & Disclaimer Footer */}
-          <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-xs space-y-2">
+          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs space-y-2">
             <div className="flex items-center justify-between font-semibold text-slate-800">
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />

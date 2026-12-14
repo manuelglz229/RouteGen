@@ -108,9 +108,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   if (currentUser.role !== 'admin') {
     return (
       <div className="flex-1 flex items-center justify-center p-6 bg-[#F4F6FA]">
-        <div className="bg-white border border-rose-200 rounded-2xl p-6 max-w-md text-center space-y-3 shadow-sm">
-          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-6 h-6" />
+        <div className="bg-white border border-rose-200 rounded-xl p-6 max-w-md text-center space-y-3 shadow-xs">
+          <div className="w-11 h-11 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-5 h-5" />
           </div>
           <h2 className="text-base font-bold text-slate-900">Acceso restringido a Administradores</h2>
           <p className="text-xs text-slate-600">
@@ -128,15 +128,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   return (
     <main className="flex-1 flex flex-col overflow-y-auto bg-[#F4F6FA] p-4 sm:p-6 lg:p-8">
-      <div className="max-w-6xl w-full mx-auto space-y-6">
+      <div className="max-w-6xl w-full mx-auto space-y-5">
         {/* Header banner */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-bold">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
               <Shield className="w-3.5 h-3.5" />
-              <span>Panel de Control Admin · Base de Datos «routgen»</span>
+              <span>Panel de Control Admin · Base de datos «routgen»</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
               Gestión Docente, Exámenes QR y Casos Prácticos
             </h1>
             <p className="text-xs text-slate-500">
@@ -145,11 +145,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex bg-[#F3F5F8] p-1 rounded-xl border border-slate-200/80 text-xs font-semibold">
+            <div className="inline-flex bg-[#F3F5F8] p-1 rounded-lg border border-slate-200/80 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setSection('exams')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   section === 'exams' ? 'bg-white text-[#1A4CE0] shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -159,7 +159,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setSection('users')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   section === 'users' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -168,7 +168,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setSection('ra2')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   section === 'ra2' ? 'bg-white text-[#1A4CE0] shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -179,7 +179,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={() => void fetchAllData()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-700 text-xs font-semibold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#1A4CE0]' : ''}`} />
               <span>Actualizar</span>
@@ -188,7 +188,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {error && section !== 'exams' && (
-          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
             {error}
           </div>
         )}
@@ -203,53 +203,53 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-1">
-            <div className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-1">
+            <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
               <Users className="w-4 h-4 text-[#1A4CE0]" />
-              <span>Cuentas Registradas</span>
+              <span>Cuentas registradas</span>
             </div>
-            <div className="text-2xl font-black text-slate-900 font-mono tabular-nums">
+            <div className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
               {users.length}
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-1">
-            <div className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-1">
+            <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
               <ClipboardCheck className="w-4 h-4 text-[#1A4CE0]" />
-              <span>Prácticas Recibidas</span>
+              <span>Prácticas recibidas</span>
             </div>
-            <div className="text-2xl font-black text-slate-900 font-mono tabular-nums">
+            <div className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
               {submissions.length}
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-1">
-            <div className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-1">
+            <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
               <Award className="w-4 h-4 text-emerald-600" />
-              <span>Nota Media</span>
+              <span>Nota media</span>
             </div>
-            <div className="text-2xl font-black text-emerald-700 font-mono tabular-nums">
+            <div className="text-2xl font-bold text-emerald-700 font-mono tabular-nums">
               {avgScore} / 10
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-1">
-            <div className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
-              <Database className="w-4 h-4 text-purple-600" />
-              <span>Base de Datos Firestore</span>
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-1">
+            <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+              <Database className="w-4 h-4 text-slate-500" />
+              <span>Base de datos Firestore</span>
             </div>
-            <div className="text-xs font-bold text-slate-900 font-mono pt-1">
-              routgen (Activa)
+            <div className="text-xs font-semibold text-slate-900 font-mono pt-1">
+              routgen · Activa
             </div>
           </div>
         </div>
 
         {/* Users Table */}
         {section === 'users' && (
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Listado de Usuarios en Firestore</h3>
+              <h3 className="text-sm font-semibold text-slate-900">Listado de usuarios en Firestore</h3>
               <span className="text-xs font-mono text-slate-400">Total: {users.length}</span>
             </div>
 
@@ -289,10 +289,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <td className="p-3.5 text-slate-700 font-medium">{u.company}</td>
                           <td className="p-3.5">
                             <span
-                              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase ${
+                              className={`text-xs font-semibold ${
                                 isAdminUser
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-blue-50 text-[#1A4CE0]'
+                                  ? 'text-emerald-700'
+                                  : 'text-[#1A4CE0]'
                               }`}
                             >
                               {isAdminUser ? 'Administrador' : 'Forwarder'}
@@ -313,12 +313,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {section === 'ra2' && (
           <div className="space-y-5">
             {/* Saved Live Classroom Rooms (Exámenes QR con notas persistidas) */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
               <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Trophy className="w-4 h-4 text-amber-500" />
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Salas en Vivo y Exámenes QR Guardados ({savedLiveRooms.length})
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Salas en vivo y exámenes QR guardados ({savedLiveRooms.length})
                   </h3>
                 </div>
                 <span className="text-[11px] text-slate-500">
@@ -343,10 +343,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="space-y-0.5">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="px-2 py-0.5 rounded-md bg-[#EFF4FF] text-[#1A4CE0] font-mono font-bold">
+                              <span className="font-mono font-semibold text-[#1A4CE0]">
                                 {rm.code}
                               </span>
-                              <span className="font-bold text-slate-900 text-sm">{rm.examTitle}</span>
+                              <span className="text-slate-300">·</span>
+                              <span className="font-semibold text-slate-900 text-sm">{rm.examTitle}</span>
                               <span className="text-[11px] text-slate-500">
                                 ({rm.casesCount || rm.cases?.length || 1} supuestos)
                               </span>
@@ -362,9 +363,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setExpandedRoomCode(isExpanded ? null : rm.code)}
-                                className="px-3 py-1.5 rounded-xl border border-slate-200 hover:border-[#1A4CE0] text-slate-700 font-semibold cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#1A4CE0] text-slate-700 font-semibold cursor-pointer"
                               >
-                                {isExpanded ? 'Ocultar Ranking' : 'Ver Podio y Ranking'}
+                                {isExpanded ? 'Ocultar ranking' : 'Ver podio y ranking'}
                               </button>
                             )}
                             <button
@@ -376,7 +377,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   finishedAt: rm.finishedAt ?? null,
                                 })
                               }
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Excel</span>
@@ -385,7 +386,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
 
                         {isExpanded && ranked.length > 0 && (
-                          <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl overflow-hidden">
+                          <div className="bg-[#F8FAFC] border border-slate-200 rounded-lg overflow-hidden">
                             <table className="w-full text-left border-collapse text-xs">
                               <thead>
                                 <tr className="border-b border-slate-200 text-[11px] font-bold text-slate-500">
@@ -427,22 +428,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             {/* Accumulated Student Practice Ranking */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
               <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Award className="w-4 h-4 text-[#1A4CE0]" />
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Ranking Acumulado de Prácticas Individuales ({studentPracticeRanking.length} alumnos)
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Ranking acumulado de prácticas individuales ({studentPracticeRanking.length} alumnos)
                   </h3>
                 </div>
                 {submissions.length > 0 && (
                   <button
                     type="button"
                     onClick={() => exportPracticeSubmissionsToExcel(submissions)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Descargar Excel Acumulado</span>
+                    <span>Descargar Excel acumulado</span>
                   </button>
                 )}
               </div>
@@ -476,7 +477,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <td className="p-3 text-right font-mono text-slate-700 tabular-nums">
                             {(row.totalPoints / Math.max(1, row.count)).toFixed(1)} / 10
                           </td>
-                          <td className="p-3 pr-5 text-right font-mono font-black text-sm text-[#1A4CE0] tabular-nums">
+                          <td className="p-3 pr-5 text-right font-mono font-bold text-sm text-[#1A4CE0] tabular-nums">
                             {row.totalPoints.toFixed(1)} pts
                           </td>
                         </tr>
@@ -488,10 +489,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             {/* Individual Detailed Submissions Log */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
               <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900">
-                  Historial Detallado de Entregas Individuales
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Historial detallado de entregas individuales
                 </h3>
                 <span className="text-xs font-mono text-slate-400">Total: {submissions.length}</span>
               </div>
@@ -534,7 +535,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
                       </div>
 
-                      <div className="font-mono text-[11px] text-slate-700 tabular-nums bg-[#F8FAFC] border border-slate-200/70 rounded-xl px-3 py-2">
+                      <div className="font-mono text-[11px] text-slate-700 tabular-nums bg-[#F8FAFC] border border-slate-200/70 rounded-lg px-3 py-2">
                         {s.legsSummary} · {s.totalDistanceKm.toLocaleString('es-ES')} km · {s.totalDurationHours} h ·{' '}
                         {s.estimatedCostEur.toLocaleString('es-ES')} € · {s.co2Kg} kg CO₂
                       </div>

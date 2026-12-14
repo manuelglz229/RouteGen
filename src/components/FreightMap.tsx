@@ -1098,7 +1098,7 @@ export const FreightMap: React.FC<FreightMapProps> = ({
           >
             <div className="p-1 text-slate-900 font-sans space-y-2">
               <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#1A4CE0]">
+                <span className="text-[11px] font-semibold text-[#1A4CE0]">
                   {activeInfoPoint.role}
                 </span>
                 <h4 className="text-xs font-bold leading-snug">{activeInfoPoint.point.name}</h4>

@@ -358,9 +358,9 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
   return (
     <main className="flex-1 overflow-y-auto bg-[#F4F6FA] py-6 sm:py-10 px-4 sm:px-6">
       <div className="max-w-3xl mx-auto space-y-5">
-        <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm p-6 sm:p-8 space-y-6">
+        <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-6 sm:p-8 space-y-6">
           {/* Card Header */}
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 Nueva simulación de ruta internacional
@@ -374,7 +374,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
               <button
                 type="button"
                 onClick={onViewExistingResults}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EFF4FF] hover:bg-[#E1EAFF] text-[#1A4CE0] text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF4FF] hover:bg-[#E1EAFF] text-[#1A4CE0] text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <span>Ver mapa calculado</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -385,7 +385,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
           {/* Route Name & Departure Date */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="route-name" className="block text-xs font-medium text-slate-500 mb-1.5">
+              <label htmlFor="route-name" className="block text-xs font-medium text-slate-600 mb-1.5">
                 Nombre / Referencia de envío
               </label>
               <input
@@ -394,12 +394,12 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                 value={cargo.routeName}
                 onChange={(e) => onCargoChange({ ...cargo, routeName: e.target.value })}
                 placeholder="Ej. Exp-2026-RTM"
-                className="w-full bg-[#F3F5F8] text-slate-900 placeholder:text-slate-400 text-sm font-medium rounded-xl px-4 py-3 border border-transparent focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#1A4CE0]/12 transition-all"
+                className="w-full bg-[#F8FAFC] text-slate-900 placeholder:text-slate-400 text-sm font-medium rounded-lg px-3.5 py-2.5 border border-slate-200 focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1A4CE0]/12 transition-colors"
               />
             </div>
 
             <div>
-              <label htmlFor="dep-date" className="block text-xs font-medium text-slate-500 mb-1.5">
+              <label htmlFor="dep-date" className="block text-xs font-medium text-slate-600 mb-1.5">
                 Fecha prevista de salida
               </label>
               <input
@@ -407,7 +407,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                 type="date"
                 value={cargo.departureDate}
                 onChange={(e) => onCargoChange({ ...cargo, departureDate: e.target.value })}
-                className="w-full bg-[#F3F5F8] text-slate-900 text-sm font-medium rounded-xl px-4 py-3 border border-transparent focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#1A4CE0]/12 transition-all tabular-nums"
+                className="w-full bg-[#F8FAFC] text-slate-900 text-sm font-medium rounded-lg px-3.5 py-2.5 border border-slate-200 focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1A4CE0]/12 transition-colors tabular-nums"
               />
             </div>
           </div>
@@ -467,7 +467,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                       type="button"
                       disabled={Boolean(loadingPreset)}
                       onClick={() => void handlePresetClick(preset)}
-                      className="text-left px-3 py-2 rounded-xl bg-[#F3F5F8] hover:bg-[#E8EEF9] hover:text-[#1A4CE0] text-slate-700 text-xs font-medium transition-colors truncate flex items-center justify-between gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="text-left px-3 py-2 rounded-lg border border-slate-200/80 bg-[#F8FAFC] hover:bg-[#EFF4FF] hover:border-[#1A4CE0]/30 hover:text-[#1A4CE0] text-slate-700 text-xs font-medium transition-colors truncate flex items-center justify-between gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <span className="truncate">{preset.label}</span>
                       {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-[#1A4CE0]" />}
@@ -495,7 +495,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
               {/* Custom Icon Dropdown for Cargo Type */}
               <div className="sm:col-span-6 relative" ref={cargoDropdownRef}>
-                <label className="block text-xs font-medium text-slate-500 mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
                   Tipo de mercancía
                 </label>
                 <button
@@ -503,10 +503,10 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                   aria-haspopup="listbox"
                   aria-expanded={cargoDropdownOpen}
                   onClick={() => setCargoDropdownOpen((prev) => !prev)}
-                  className="w-full bg-[#F3F5F8] hover:bg-[#EBEEF3] text-slate-900 text-sm font-medium rounded-xl px-3.5 py-2.5 border border-transparent focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#1A4CE0]/12 transition-all flex items-center justify-between gap-2.5 cursor-pointer text-left"
+                  className="w-full bg-[#F8FAFC] hover:bg-white text-slate-900 text-sm font-medium rounded-lg px-3 py-2 border border-slate-200 focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1A4CE0]/12 transition-colors flex items-center justify-between gap-2.5 cursor-pointer text-left"
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-white border border-slate-200/80 text-[#1A4CE0] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-md bg-white border border-slate-200 text-[#1A4CE0] flex items-center justify-center shrink-0">
                       <ActiveCargoIcon className="w-4 h-4" />
                     </span>
                     <span className="truncate font-semibold text-slate-900">
@@ -524,7 +524,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                   <div
                     role="listbox"
                     aria-label="Seleccionar tipo de mercancía"
-                    className="absolute left-0 right-0 sm:w-[440px] top-full mt-1.5 z-30 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-80 overflow-y-auto"
+                    className="absolute left-0 right-0 sm:w-[440px] top-full mt-1.5 z-30 bg-white border border-slate-200 rounded-xl shadow-lg p-2 grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-80 overflow-y-auto"
                   >
                     {(Object.keys(CARGO_TYPE_META) as CargoType[]).map((type) => {
                       const meta = CARGO_TYPE_META[type];
@@ -540,17 +540,17 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                             onCargoChange({ ...cargo, cargoType: type });
                             setCargoDropdownOpen(false);
                           }}
-                          className={`flex items-start gap-2.5 p-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                          className={`flex items-start gap-2.5 p-2 rounded-lg text-left transition-colors cursor-pointer ${
                             selected
                               ? 'bg-[#EFF4FF] text-[#1A4CE0]'
                               : 'hover:bg-slate-50 text-slate-800'
                           }`}
                         >
                           <span
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                            className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
                               selected
                                 ? 'bg-[#1A4CE0] text-white'
-                                : 'bg-[#F3F5F8] text-slate-600'
+                                : 'bg-[#F4F6FA] text-slate-600'
                             }`}
                           >
                             <TypeIcon className="w-3.5 h-3.5" />
@@ -559,7 +559,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                             <span className="block text-xs font-semibold leading-snug">
                               {meta.label}
                             </span>
-                            <span className="block text-[10px] text-slate-500 leading-snug mt-0.5 line-clamp-2">
+                            <span className="block text-[11px] text-slate-500 leading-snug mt-0.5 line-clamp-2">
                               {meta.description}
                             </span>
                           </span>
@@ -571,7 +571,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
               </div>
 
               <div className="sm:col-span-3">
-                <label htmlFor="cargo-weight" className="block text-xs font-medium text-slate-500 mb-1.5">
+                <label htmlFor="cargo-weight" className="block text-xs font-medium text-slate-600 mb-1.5">
                   Peso bruto (kg)
                 </label>
                 <input
@@ -587,12 +587,12 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                       weightKg: Math.max(1, Number(e.target.value) || 0),
                     })
                   }
-                  className="w-full bg-[#F3F5F8] text-slate-900 text-sm font-medium rounded-xl px-4 py-3 border border-transparent focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#1A4CE0]/12 transition-all tabular-nums font-mono"
+                  className="w-full bg-[#F8FAFC] text-slate-900 text-sm font-medium rounded-lg px-3.5 py-2.5 border border-slate-200 focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1A4CE0]/12 transition-colors tabular-nums font-mono"
                 />
               </div>
 
               <div className="sm:col-span-3">
-                <label htmlFor="cargo-volume" className="block text-xs font-medium text-slate-500 mb-1.5">
+                <label htmlFor="cargo-volume" className="block text-xs font-medium text-slate-600 mb-1.5">
                   Volumen (m³)
                 </label>
                 <input
@@ -608,7 +608,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                       volumeM3: Math.max(0.1, Number(e.target.value) || 0),
                     })
                   }
-                  className="w-full bg-[#F3F5F8] text-slate-900 text-sm font-medium rounded-xl px-4 py-3 border border-transparent focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#1A4CE0]/12 transition-all tabular-nums font-mono"
+                  className="w-full bg-[#F8FAFC] text-slate-900 text-sm font-medium rounded-lg px-3.5 py-2.5 border border-slate-200 focus:border-[#1A4CE0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1A4CE0]/12 transition-colors tabular-nums font-mono"
                 />
               </div>
             </div>
@@ -636,10 +636,10 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
             </div>
 
             {/* Algorithmic Smart Recommendation Strip */}
-            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="rounded-xl bg-[#F8FAFC] border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#EFF4FF] border border-[#1A4CE0]/20 text-[#1A4CE0] flex items-center justify-center shrink-0">
-                  <RecommendedLoadIcon className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-[#EFF4FF] border border-[#1A4CE0]/20 text-[#1A4CE0] flex items-center justify-center shrink-0">
+                  <RecommendedLoadIcon className="w-4.5 h-4.5" />
                 </div>
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
@@ -668,10 +668,10 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                 type="button"
                 onClick={handleApplyRecommendation}
                 disabled={isRecommendationApplied}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 transition-colors ${
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 transition-colors ${
                   isRecommendationApplied
                     ? 'bg-emerald-50 border border-emerald-200 text-emerald-800 cursor-default'
-                    : 'bg-[#1A4CE0] hover:bg-[#153DB8] text-white shadow-xs cursor-pointer'
+                    : 'bg-[#1A4CE0] hover:bg-[#153DB8] text-white cursor-pointer'
                 }`}
               >
                 <Check className="w-3.5 h-3.5" />
@@ -695,12 +695,12 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                       disabled={lockCheck.disabled}
                       title={lockCheck.reason || meta.description}
                       onClick={() => onCargoChange({ ...cargo, loadType: lt })}
-                      className={`p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-2 ${
+                      className={`p-2.5 rounded-lg border text-left transition-colors flex flex-col justify-between gap-2 ${
                         lockCheck.disabled
                           ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-55 cursor-not-allowed'
                           : active
-                            ? 'bg-[#EFF4FF] border-[#1A4CE0] text-[#1A4CE0] ring-2 ring-[#1A4CE0]/12 cursor-pointer'
-                            : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200 cursor-pointer'
+                            ? 'bg-[#EFF4FF] border-[#1A4CE0] text-[#1A4CE0] ring-1 ring-[#1A4CE0]/20 cursor-pointer'
+                            : 'bg-[#F8FAFC] border-slate-200/80 text-slate-700 hover:bg-white hover:border-slate-300 cursor-pointer'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
@@ -728,12 +728,12 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                     aria-haspopup="listbox"
                     aria-expanded={otherLoadDropdownOpen}
                     onClick={() => setOtherLoadDropdownOpen((prev) => !prev)}
-                    className={`w-full sm:w-auto px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all inline-flex items-center justify-between gap-3 cursor-pointer ${
+                    className={`w-full sm:w-auto px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors inline-flex items-center justify-between gap-3 cursor-pointer ${
                       isSpecialtySelected
-                        ? 'bg-[#EFF4FF] border-[#1A4CE0] text-[#1A4CE0] ring-2 ring-[#1A4CE0]/12'
+                        ? 'bg-[#EFF4FF] border-[#1A4CE0] text-[#1A4CE0] ring-1 ring-[#1A4CE0]/20'
                         : advisor.isSpecialtyLoad
                           ? 'bg-white border-[#1A4CE0]/40 text-slate-800 hover:border-[#1A4CE0]'
-                          : 'bg-[#F3F5F8] border-transparent text-slate-700 hover:bg-white hover:border-slate-200'
+                          : 'bg-[#F8FAFC] border-slate-200 text-slate-700 hover:bg-white hover:border-slate-300'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2 min-w-0">
@@ -760,9 +760,9 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                     <div
                       role="listbox"
                       aria-label="Otras modalidades de carga especializadas"
-                      className="absolute left-0 bottom-full sm:bottom-auto sm:top-full mb-1.5 sm:mb-0 sm:mt-1.5 w-full sm:w-[420px] z-30 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 space-y-1"
+                      className="absolute left-0 bottom-full sm:bottom-auto sm:top-full mb-1.5 sm:mb-0 sm:mt-1.5 w-full sm:w-[420px] z-30 bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-1"
                     >
-                      <div className="px-2.5 py-1 text-[11px] font-semibold text-slate-400">
+                      <div className="px-2.5 py-1 text-[11px] font-medium text-slate-500">
                         Cargas especiales (Graneles, Proyecto y Carga Rodada)
                       </div>
                       {SPECIALTY_LOAD_TYPES.map((lt) => {
@@ -783,7 +783,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                               onCargoChange({ ...cargo, loadType: lt });
                               setOtherLoadDropdownOpen(false);
                             }}
-                            className={`w-full flex items-start gap-3 p-2.5 rounded-xl text-left transition-colors ${
+                            className={`w-full flex items-start gap-3 p-2 rounded-lg text-left transition-colors ${
                               lockCheck.disabled
                                 ? 'bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed'
                                 : active
@@ -792,10 +792,10 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                             }`}
                           >
                             <span
-                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                              className={`w-8 h-8 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
                                 active
                                   ? 'bg-[#1A4CE0] text-white'
-                                  : 'bg-[#F3F5F8] text-slate-700'
+                                  : 'bg-[#F4F6FA] text-slate-700'
                               }`}
                             >
                               <Icon className="w-4 h-4" />
@@ -803,7 +803,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-bold">{meta.shortLabel}</span>
-                                <span className="text-[10px] font-medium text-slate-500">
+                                <span className="text-[11px] font-medium text-slate-500">
                                   {isSuggested && !lockCheck.disabled
                                     ? 'Sugerido por algoritmo'
                                     : meta.scope}
@@ -932,7 +932,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
           )}
 
           {/* 4. Mode Focus & Road Routing Preferences */}
-          <div className="border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-4 bg-white">
+          <div className="border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-bold text-slate-900">
                 4. Modo prioritario y parámetros viales
@@ -942,7 +942,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-5 gap-1.5 bg-[#F3F5F8] p-1.5 rounded-2xl">
+            <div className="grid grid-cols-5 gap-1 bg-[#F4F6FA] border border-slate-200/80 p-1 rounded-xl">
               {modeButtons.map(({ key, label, Icon }) => {
                 const active = focusMode === key;
                 const isSeaInc = Boolean(
@@ -964,11 +964,11 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                     disabled={disabledByIncoterm}
                     title={disabledTitle}
                     onClick={() => onFocusModeChange(key)}
-                    className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                    className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                       disabledByIncoterm
                         ? 'text-slate-400 opacity-50 line-through cursor-not-allowed'
                         : active
-                          ? 'bg-[#1A4CE0] text-white shadow-sm cursor-pointer'
+                          ? 'bg-[#1A4CE0] text-white cursor-pointer'
                           : 'text-slate-600 hover:bg-white hover:text-slate-900 cursor-pointer'
                     }`}
                   >
@@ -1014,10 +1014,10 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
                   className="flex items-center gap-2.5 text-left text-xs font-medium text-slate-700 py-1 cursor-pointer group"
                 >
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                    className={`w-4.5 h-4.5 rounded flex items-center justify-center shrink-0 transition-colors ${
                       item.checked
                         ? 'bg-[#1A4CE0] text-white'
-                        : 'bg-[#F3F5F8] border border-slate-300 text-transparent group-hover:border-[#1A4CE0]'
+                        : 'bg-[#F8FAFC] border border-slate-300 text-transparent group-hover:border-[#1A4CE0]'
                     }`}
                   >
                     <Check className="w-3 h-3 stroke-[3]" />
@@ -1029,7 +1029,7 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
           </div>
 
           {validationError && (
-            <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-medium text-red-700">
+            <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-xs font-medium text-red-700">
               {validationError}
             </div>
           )}
@@ -1039,10 +1039,10 @@ export const RouteFormScreen: React.FC<RouteFormScreenProps> = ({
             type="button"
             onClick={onCalculate}
             disabled={!canCalculate}
-            className="w-full py-3.5 px-6 rounded-2xl bg-[#1A4CE0] hover:bg-[#153DB8] disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-semibold tracking-wide transition-all flex items-center justify-center gap-2.5 shadow-sm cursor-pointer disabled:cursor-not-allowed"
+            className="w-full py-3 px-6 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
           >
             <Navigation className="w-4 h-4" />
-            <span>CALCULAR RUTAS</span>
+            <span>Calcular rutas internacionales</span>
           </button>
         </div>
       </div>

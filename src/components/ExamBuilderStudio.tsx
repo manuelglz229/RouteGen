@@ -407,11 +407,11 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
   return (
     <div className="space-y-5">
       {/* Header + Excel Quick Actions */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             {!compactHeader && (
-              <h2 className="text-lg font-extrabold text-slate-900 tracking-tight">
+              <h2 className="text-lg font-bold text-slate-900 tracking-tight">
                 Generador de Exámenes Prácticos (Excel + Código y QR)
               </h2>
             )}
@@ -431,7 +431,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
             <button
               type="button"
               onClick={() => downloadExamExcelTemplate(20)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-700 hover:text-[#1A4CE0] text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-700 hover:text-[#1A4CE0] text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Plantilla Excel (20)</span>
@@ -441,7 +441,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
               type="button"
               disabled={importingExcel}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer whitespace-nowrap disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs cursor-pointer whitespace-nowrap disabled:opacity-50"
             >
               {importingExcel ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -454,7 +454,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
             <button
               type="button"
               onClick={handleGenerate20SampleCases}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#EFF4FF] border border-[#1A4CE0]/20 text-[#1A4CE0] hover:bg-[#E0EAFF] text-xs font-bold cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#EFF4FF] border border-[#1A4CE0]/20 text-[#1A4CE0] hover:bg-[#E0EAFF] text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Generar 20 supuestos</span>
@@ -473,7 +473,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
               value={examTitle}
               onChange={(e) => setExamTitle(e.target.value)}
               placeholder="Ej. Examen Final Logística · 20 Supuestos"
-              className="w-full h-9 px-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#1A4CE0]"
+              className="w-full h-9 px-3 rounded-lg bg-[#F8FAFC] border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#1A4CE0]"
             />
           </div>
 
@@ -485,7 +485,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
               type="text"
               value={hostName}
               onChange={(e) => setHostName(e.target.value)}
-              className="w-full h-9 px-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#1A4CE0]"
+              className="w-full h-9 px-3 rounded-lg bg-[#F8FAFC] border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#1A4CE0]"
             />
           </div>
 
@@ -493,7 +493,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
             <label className="block text-[11px] font-semibold text-slate-600 mb-1">
               Dinámica de avance entre supuestos
             </label>
-            <div className="inline-flex w-full p-0.5 rounded-xl bg-[#F3F5F8] border border-slate-200/80 text-[11px] font-semibold">
+            <div className="inline-flex w-full p-0.5 rounded-lg bg-[#F3F5F8] border border-slate-200/80 text-[11px] font-semibold">
               <button
                 type="button"
                 onClick={() => setExamPacing('student_paced')}
@@ -557,7 +557,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
 
       {statusNotice && (
         <div
-          className={`p-3.5 rounded-2xl border text-xs space-y-1 ${
+          className={`p-3.5 rounded-xl border text-xs space-y-1 ${
             statusNotice.type === 'error'
               ? 'bg-rose-50 border-rose-200 text-rose-800'
               : statusNotice.type === 'warning'
@@ -580,7 +580,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
       )}
 
       {/* Cases Table + Manual Add */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="w-4 h-4 text-[#1A4CE0]" />
@@ -593,7 +593,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
             <button
               type="button"
               onClick={() => setShowAddForm((prev) => !prev)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-slate-200 hover:border-[#1A4CE0] text-xs font-semibold text-slate-700 hover:text-[#1A4CE0] cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#F8FAFC] border border-slate-200 hover:border-[#1A4CE0] text-xs font-semibold text-slate-700 hover:text-[#1A4CE0] cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{showAddForm ? 'Cerrar formulario' : 'Añadir supuesto manual'}</span>
@@ -605,7 +605,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                   setCases([]);
                   setEditingBankId(undefined);
                 }}
-                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer"
               >
                 Vaciar lista
               </button>
@@ -637,7 +637,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                     );
                     if (match) setNewOrigCity(match);
                   }}
-                  className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold"
                 >
                   {!filteredOrigCities.some((c) => c.city === newOrigCity.city) && (
                     <option value={`${newOrigCity.city}::${newOrigCity.country}`}>
@@ -669,7 +669,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                     );
                     if (match) setNewDestCity(match);
                   }}
-                  className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold"
                 >
                   {!filteredDestCities.some((c) => c.city === newDestCity.city) && (
                     <option value={`${newDestCity.city}::${newDestCity.country}`}>
@@ -694,7 +694,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                   type="text"
                   value={newProduct}
                   onChange={(e) => setNewProduct(e.target.value)}
-                  className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs"
                 />
               </div>
               <div>
@@ -704,7 +704,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                 <select
                   value={newCargoType}
                   onChange={(e) => setNewCargoType(e.target.value as CargoType)}
-                  className="w-full h-9 px-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
+                  className="w-full h-9 px-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold"
                 >
                   {(Object.keys(CARGO_LABELS) as CargoType[]).map((k) => (
                     <option key={k} value={k}>
@@ -722,7 +722,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                   min={1}
                   value={newWeightKg}
                   onChange={(e) => setNewWeightKg(e.target.value)}
-                  className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold"
                 />
               </div>
               <div>
@@ -735,7 +735,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                   step="0.5"
                   value={newVolumeM3}
                   onChange={(e) => setNewVolumeM3(e.target.value)}
-                  className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold"
                 />
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -749,7 +749,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                     step={50}
                     value={newBudgetEur}
                     onChange={(e) => setNewBudgetEur(e.target.value)}
-                    className="w-full h-9 px-2 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold"
+                    className="w-full h-9 px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold"
                   />
                 </div>
                 <div>
@@ -762,7 +762,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                     max={120}
                     value={newMaxDays}
                     onChange={(e) => setNewMaxDays(e.target.value)}
-                    className="w-full h-9 px-2 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold"
+                    className="w-full h-9 px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold"
                   />
                 </div>
               </div>
@@ -778,12 +778,12 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                   value={newBriefing}
                   onChange={(e) => setNewBriefing(e.target.value)}
                   placeholder="Si lo dejas vacío se redacta automáticamente con los datos anteriores."
-                  className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs"
                 />
               </div>
               <button
                 type="submit"
-                className="h-9 px-4 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                className="h-9 px-4 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 Añadir a la batería
               </button>
@@ -941,7 +941,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Cancelar
             </button>
@@ -956,7 +956,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
               type="button"
               disabled={savingBank || cases.length === 0}
               onClick={() => void handleSaveBank()}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-800 hover:text-[#1A4CE0] text-xs font-bold cursor-pointer disabled:opacity-40 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-800 hover:text-[#1A4CE0] text-xs font-semibold cursor-pointer disabled:opacity-40 whitespace-nowrap"
             >
               {savingBank ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               <span>{editingBankId ? 'Actualizar examen guardado' : 'Guardar examen'}</span>
@@ -966,22 +966,22 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
               type="button"
               disabled={launching || cases.length === 0}
               onClick={() => void handleLaunchCases(cases, examTitle, examPacing)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-bold shadow-sm cursor-pointer disabled:opacity-40 whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-40 whitespace-nowrap"
             >
               {launching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Radio className="w-4 h-4" />}
-              <span>Iniciar Examen en Vivo (Código + QR)</span>
+              <span>Iniciar examen en vivo (Código + QR)</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Saved Exam Banks */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FolderOpen className="w-4 h-4 text-[#1A4CE0]" />
             <h3 className="text-xs font-bold text-slate-900">
-              Banco de Exámenes Guardados ({savedBanks.length})
+              Banco de exámenes guardados ({savedBanks.length})
             </h3>
           </div>
           {loadingBanks && <Loader2 className="w-4 h-4 text-[#1A4CE0] animate-spin" />}
@@ -999,7 +999,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                 className="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/70"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                  <div className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
                     {bank.title}
                   </div>
                   <div className="text-[11px] text-slate-500 font-mono tabular-nums">
@@ -1015,7 +1015,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                   <button
                     type="button"
                     onClick={() => handleLoadBank(bank)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer whitespace-nowrap"
                   >
                     Editar / Ver
                   </button>
@@ -1033,7 +1033,7 @@ export const ExamBuilderStudio: React.FC<ExamBuilderStudioProps> = ({
                         bank.examPacing
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                   >
                     <Radio className="w-3.5 h-3.5" />
                     <span>Lanzar QR</span>

@@ -160,7 +160,7 @@ const CityOrCustomPicker: React.FC<CityPickerProps> = ({
   }, [filter]);
 
   return (
-    <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200/90 space-y-3">
+    <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
           <MapPin className="w-3.5 h-3.5 text-[#1A4CE0]" />
@@ -182,7 +182,7 @@ const CityOrCustomPicker: React.FC<CityPickerProps> = ({
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Filtrar ciudad o país (ej. Zaragoza, Duisburgo, Shanghái...)"
-            className="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1A4CE0]"
+            className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1A4CE0]"
           />
           <select
             value={`${selectedCity.city}::${selectedCity.country}`}
@@ -192,7 +192,7 @@ const CityOrCustomPicker: React.FC<CityPickerProps> = ({
               );
               if (found) onSelectCity(found);
             }}
-            className="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+            className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
           >
             {!filtered.some((c) => c.city === selectedCity.city && c.country === selectedCity.country) && (
               <option value={`${selectedCity.city}::${selectedCity.country}`}>
@@ -216,14 +216,14 @@ const CityOrCustomPicker: React.FC<CityPickerProps> = ({
             value={customName}
             onChange={(e) => onCustomNameChange(e.target.value)}
             placeholder="Ciudad / Polígono (ej. Miranda de Ebro)"
-            className="col-span-2 sm:col-span-1 h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+            className="col-span-2 sm:col-span-1 h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
           />
           <input
             type="text"
             value={customCountry}
             onChange={(e) => onCustomCountryChange(e.target.value)}
             placeholder="País (ej. España)"
-            className="col-span-2 sm:col-span-1 h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+            className="col-span-2 sm:col-span-1 h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
           />
           <input
             type="number"
@@ -231,7 +231,7 @@ const CityOrCustomPicker: React.FC<CityPickerProps> = ({
             value={customLat}
             onChange={(e) => onCustomLatChange(e.target.value)}
             placeholder="Latitud (ej. 42.6865)"
-            className="h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+            className="h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
           />
           <input
             type="number"
@@ -239,7 +239,7 @@ const CityOrCustomPicker: React.FC<CityPickerProps> = ({
             value={customLng}
             onChange={(e) => onCustomLngChange(e.target.value)}
             placeholder="Longitud (ej. -2.9467)"
-            className="h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+            className="h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
           />
         </div>
       )}
@@ -473,18 +473,18 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#F4F6FA]">
       <div className="max-w-5xl mx-auto space-y-5">
-        <div className="bg-white border border-slate-200/90 rounded-3xl shadow-sm p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onCancel}
-              className="w-9 h-9 rounded-xl border border-slate-200 hover:border-[#1A4CE0] text-slate-600 hover:text-[#1A4CE0] flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 rounded-lg border border-slate-200 hover:border-[#1A4CE0] text-slate-600 hover:text-[#1A4CE0] flex items-center justify-center cursor-pointer"
               aria-label="Volver"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                 Crear Sala de Clase en Vivo (Código y QR)
               </h2>
               <p className="text-xs text-slate-500">
@@ -494,11 +494,11 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="inline-flex p-1 rounded-xl bg-[#F3F5F8] border border-slate-200/80 text-xs font-semibold">
+            <div className="inline-flex p-1 rounded-lg bg-[#F3F5F8] border border-slate-200 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setCreatorMode('single')}
-                className={`px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-md cursor-pointer whitespace-nowrap ${
                   creatorMode === 'single'
                     ? 'bg-white text-[#1A4CE0] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -509,7 +509,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setCreatorMode('exam')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md cursor-pointer whitespace-nowrap ${
                   creatorMode === 'exam'
                     ? 'bg-white text-[#1A4CE0] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -524,7 +524,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
               <button
                 type="button"
                 onClick={handleAutoFillSample}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EFF4FF] border border-[#1A4CE0]/20 text-[#1A4CE0] text-xs font-bold hover:bg-[#E0EAFF] cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#EFF4FF] border border-[#1A4CE0]/20 text-[#1A4CE0] text-xs font-semibold hover:bg-[#E0EAFF] cursor-pointer whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Aleatorio</span>
@@ -541,7 +541,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
             compactHeader
           />
         ) : (
-        <div className="bg-white border border-slate-200/90 rounded-3xl shadow-sm p-5 sm:p-8 space-y-6">
+        <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 sm:p-8 space-y-6">
         <form onSubmit={(e) => void handleCreate(e)} className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <CityOrCustomPicker
@@ -577,7 +577,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
             />
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200/90 space-y-4">
+          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-4">
             <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
               <Package className="w-4 h-4 text-[#1A4CE0]" />
               <span>Datos de la mercancía y condiciones del cliente</span>
@@ -593,7 +593,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
                   value={productName}
                   onChange={(e) => setProductName(e.target.value)}
                   placeholder="Ej. Componentes electrónicos / Fruta fresca (+4 °C)"
-                  className="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                  className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                 />
               </div>
 
@@ -604,7 +604,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
                 <select
                   value={cargoType}
                   onChange={(e) => setCargoType(e.target.value as CargoType)}
-                  className="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                  className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                 >
                   {CARGO_TYPE_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -625,7 +625,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
                   min={1}
                   value={weightKg}
                   onChange={(e) => setWeightKg(e.target.value)}
-                  className="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                  className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                 />
               </div>
               <div>
@@ -638,7 +638,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
                   step="0.5"
                   value={volumeM3}
                   onChange={(e) => setVolumeM3(e.target.value)}
-                  className="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                  className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                 />
               </div>
               <div>
@@ -651,7 +651,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
                   step={50}
                   value={maxBudgetEur}
                   onChange={(e) => setMaxBudgetEur(e.target.value)}
-                  className="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                  className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                 />
               </div>
               <div>
@@ -664,7 +664,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
                   max={120}
                   value={maxDays}
                   onChange={(e) => setMaxDays(e.target.value)}
-                  className="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                  className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                 />
               </div>
             </div>
@@ -679,7 +679,7 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
                   value={briefing}
                   onChange={(e) => setBriefing(e.target.value)}
                   placeholder="Ej. Línea de producción parada, evita saturación en frontera terrestre..."
-                  className="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                  className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                 />
               </div>
               <div>
@@ -690,14 +690,14 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
                   type="text"
                   value={hostName}
                   onChange={(e) => setHostName(e.target.value)}
-                  className="w-full h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
+                  className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0]"
                 />
               </div>
             </div>
           </div>
 
           {/* Optional Evaluation Criteria Override + Lobby/Immediate Toggle */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+          <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                 <input
@@ -801,14 +801,14 @@ export const TeacherCreateRoomPanel: React.FC<TeacherCreateRoomPanelProps> = ({
             <button
               type="button"
               onClick={onCancel}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-bold shadow-sm cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -910,14 +910,14 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#F4F6FA]">
       <div className="max-w-6xl mx-auto space-y-5">
         {/* Projector Header: Room Code + Scannable QR + Controls */}
-        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-5">
           <div className="flex flex-wrap items-center gap-4 sm:gap-5">
             {/* Scannable QR Code Card */}
             <button
               type="button"
               onClick={() => setQrZoomOpen(true)}
               title="Ampliar QR para proyector de aula"
-              className="group relative p-2.5 rounded-2xl bg-white border border-slate-200 hover:border-[#1A4CE0] shadow-xs flex flex-col items-center gap-1 cursor-pointer shrink-0 transition-colors"
+              className="group relative p-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#1A4CE0] shadow-xs flex flex-col items-center gap-1 cursor-pointer shrink-0 transition-colors"
             >
               <QRCodeSVG value={joinUrl} size={86} level="M" bgColor="#FFFFFF" fgColor="#0F172A" />
               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1A4CE0]">
@@ -926,9 +926,9 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
               </span>
             </button>
 
-            <div className="px-5 py-3.5 rounded-2xl bg-[#1A4CE0] text-white text-center shadow-sm">
-              <div className="text-[10px] font-bold uppercase tracking-widest opacity-80">
-                Código de Sala
+            <div className="px-5 py-3.5 rounded-xl bg-[#1A4CE0] text-white text-center shadow-xs">
+              <div className="text-[11px] font-semibold tracking-wide opacity-85">
+                Código de sala
               </div>
               <div className="text-3xl sm:text-4xl font-black font-mono tracking-[0.18em] mt-0.5 tabular-nums">
                 {room.code}
@@ -987,7 +987,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
             <button
               type="button"
               onClick={() => setQrZoomOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#EFF4FF] hover:bg-[#E0EAFF] text-[#1A4CE0] text-xs font-bold cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#EFF4FF] hover:bg-[#E0EAFF] text-[#1A4CE0] text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               <QrCode className="w-3.5 h-3.5" />
               <span>Proyectar QR</span>
@@ -996,7 +996,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
             <button
               type="button"
               onClick={handleCopyCode}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Clipboard className="w-3.5 h-3.5" />}
               <span>{copiedCode ? 'Copiado' : 'Código'}</span>
@@ -1005,7 +1005,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Link2 className="w-3.5 h-3.5" />}
               <span>{copiedLink ? 'Enlace copiado' : 'Enlace'}</span>
@@ -1015,7 +1015,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => exportLiveRoomGradesToExcel({ ...room, participants: normalizedParticipants })}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-emerald-700 text-xs font-bold cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-emerald-500 text-emerald-700 text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Notas Excel</span>
@@ -1026,7 +1026,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
               <button
                 type="button"
                 onClick={onStartRoom}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 <span>Empezar ({room.participants.length})</span>
@@ -1041,7 +1041,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                 <button
                   type="button"
                   onClick={onNextCase}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold shadow-xs cursor-pointer whitespace-nowrap"
                 >
                   <span>
                     Siguiente ({room.currentCaseIndex + 2}/{totalCases})
@@ -1054,7 +1054,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
               <button
                 type="button"
                 onClick={onFinishRoom}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs cursor-pointer whitespace-nowrap"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
                 <span>Finalizar</span>
@@ -1065,7 +1065,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
               <button
                 type="button"
                 onClick={onReopenRoom}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold shadow-xs cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>Reabrir</span>
@@ -1075,7 +1075,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
             <button
               type="button"
               onClick={onExitRoom}
-              className="px-3 py-2 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-600 text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="px-3 py-2 rounded-lg border border-slate-200 hover:border-slate-300 text-slate-600 text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               Salir
             </button>
@@ -1084,7 +1084,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
 
         {/* Multi-case selector strip for Teacher Paced Kahoot mode */}
         {isExam && room.examPacing === 'teacher_paced' && onSelectCase && (
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-700">
               Control de supuestos (Kahoot):
             </span>
@@ -1113,19 +1113,19 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
 
         {/* Live Telemetry Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
             <div className="text-[11px] font-medium text-slate-500">Alumnos Conectados</div>
             <div className="text-2xl font-black font-mono tabular-nums text-slate-900 mt-1">
               {room.participants.length}
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
             <div className="text-[11px] font-medium text-slate-500">En Mapa ahora</div>
             <div className="text-2xl font-black font-mono tabular-nums text-[#1A4CE0] mt-1">
               {room.participants.filter((p) => p.step === 2).length}
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
             <div className="text-[11px] font-medium text-slate-500">
               {isExam ? 'Examen Completado' : 'Han Entregado'}
             </div>
@@ -1133,7 +1133,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
               {fullyFinishedCount} / {room.participants.length}
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
             <div className="text-[11px] font-medium text-slate-500">Nota Media Clase</div>
             <div className="text-2xl font-black font-mono tabular-nums text-slate-900 mt-1">
               {avgScore !== null ? `${avgScore.toFixed(1)} / 10` : '—'}
@@ -1143,7 +1143,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
 
         {/* Top 3 Podium (when at least 1 student submitted) */}
         {submittedList.length > 0 && (
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-3">
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
             <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900">
               <div className="flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-amber-500" />
@@ -1157,7 +1157,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
               {submittedList.slice(0, 3).map((p, idx) => (
                 <div
                   key={p.participantId}
-                  className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
+                  className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
                     idx === 0
                       ? 'bg-amber-50/70 border-amber-300'
                       : idx === 1
@@ -1180,7 +1180,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                     <div className="text-xl font-black font-mono tabular-nums text-[#1A4CE0]">
                       {(p.totalScorePoints || 0).toFixed(1)}
                     </div>
-                    <div className="text-[10px] font-bold uppercase text-slate-500">pts acum.</div>
+                    <div className="text-[10px] font-semibold text-slate-500">pts acum.</div>
                   </div>
                 </div>
               ))}
@@ -1189,10 +1189,10 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
         )}
 
         {/* Full Live Participants & Ranking Table */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-              Clasificación y Progreso en Directo
+            <h3 className="text-xs font-bold text-slate-700">
+              Clasificación y progreso en directo
             </h3>
             <span className="text-[11px] text-slate-500">
               {isExam
@@ -1329,40 +1329,40 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
       {/* Full-Screen Classroom Projector QR Modal */}
       {qrZoomOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 sm:p-8 text-center space-y-5 relative">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 sm:p-8 text-center space-y-5 relative">
             <button
               type="button"
               onClick={() => setQrZoomOpen(false)}
-              className="absolute top-4 right-4 w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
+              className="absolute top-4 right-4 w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
               aria-label="Cerrar proyector QR"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="space-y-1">
-              <div className="text-xs font-bold uppercase tracking-widest text-[#1A4CE0]">
+              <div className="text-xs font-semibold tracking-wide text-[#1A4CE0]">
                 Escanea para entrar al examen en directo
               </div>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900">
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-900">
                 {room.examTitle || room.mission.title}
               </h3>
             </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-6 py-2">
-              <div className="p-4 rounded-3xl bg-white border-2 border-slate-200 shadow-md">
+              <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
                 <QRCodeSVG value={joinUrl} size={230} level="M" bgColor="#FFFFFF" fgColor="#0F172A" />
               </div>
 
               <div className="space-y-3 text-left sm:max-w-[230px]">
-                <div className="px-5 py-4 rounded-2xl bg-[#1A4CE0] text-white text-center">
-                  <div className="text-[11px] font-bold uppercase tracking-widest opacity-80">
+                <div className="px-5 py-4 rounded-xl bg-[#1A4CE0] text-white text-center">
+                  <div className="text-[11px] font-semibold tracking-wide opacity-85">
                     Código de sala
                   </div>
                   <div className="text-4xl font-black font-mono tracking-[0.2em] mt-1 tabular-nums">
                     {room.code}
                   </div>
                 </div>
-                <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-xs text-slate-700 space-y-1">
+                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs text-slate-700 space-y-1">
                   <div className="font-bold text-slate-900">
                     Alumnos conectados: <span className="font-mono text-[#1A4CE0]">{room.participants.length}</span>
                   </div>
@@ -1380,7 +1380,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                   onStartRoom();
                   setQrZoomOpen(false);
                 }}
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-xs cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>Empezar Ahora ({room.participants.length} alumnos)</span>
@@ -1393,7 +1393,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
       {/* Inspect Student Modal */}
       {inspectedParticipant && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <h4 className="text-sm font-bold text-slate-900">{inspectedParticipant.name}</h4>
@@ -1406,24 +1406,24 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setInspectedParticipant(null)}
-                className="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-4 space-y-3 text-xs">
               <div className="grid grid-cols-3 gap-2 font-mono tabular-nums">
-                <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-slate-200">
                   <div className="text-[10px] font-sans text-slate-500">Coste</div>
                   <div className="font-bold text-slate-900">
                     {inspectedParticipant.totalCostEur?.toLocaleString('es-ES')} €
                   </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-slate-200">
                   <div className="text-[10px] font-sans text-slate-500">Plazo</div>
                   <div className="font-bold text-slate-900">{inspectedParticipant.totalDays} d</div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-slate-200">
                   <div className="text-[10px] font-sans text-slate-500">Distancia</div>
                   <div className="font-bold text-slate-900">
                     {inspectedParticipant.totalDistanceKm?.toLocaleString('es-ES')} km
@@ -1438,7 +1438,7 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                   {inspectedParticipant.roundResults.map((r) => (
                     <div
                       key={r.caseIndex}
-                      className="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-1"
+                      className="p-2.5 rounded-lg bg-[#F8FAFC] border border-slate-200 space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-slate-900 truncate">
@@ -1461,12 +1461,12 @@ export const TeacherLiveDashboard: React.FC<TeacherLiveDashboardProps> = ({
                 </div>
               ) : (
                 <>
-                  <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-slate-200 space-y-1">
                     <div className="text-[11px] font-bold text-slate-700">Itinerario elegido</div>
                     <p className="text-slate-800">{inspectedParticipant.legsSummary || 'Sin tramos'}</p>
                   </div>
                   {inspectedParticipant.justificationText && (
-                    <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                    <div className="p-3 rounded-lg bg-[#F8FAFC] border border-slate-200 space-y-1">
                       <div className="text-[11px] font-bold text-slate-700">Justificación del alumno</div>
                       <p className="text-slate-700">{inspectedParticipant.justificationText}</p>
                     </div>
@@ -1546,10 +1546,10 @@ export const StudentJoinRoomModal: React.FC<StudentJoinRoomModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md p-6 space-y-5">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md p-6 space-y-5">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="text-lg font-extrabold text-slate-900">Unirse a Sala en Vivo</h3>
+            <h3 className="text-lg font-bold text-slate-900">Unirse a Sala en Vivo</h3>
             <p className="text-xs text-slate-500">
               Introduce el código de 6 caracteres del profesor y tu nombre (sin necesidad de cuenta Google).
             </p>
@@ -1557,7 +1557,7 @@ export const StudentJoinRoomModal: React.FC<StudentJoinRoomModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1574,7 +1574,7 @@ export const StudentJoinRoomModal: React.FC<StudentJoinRoomModalProps> = ({
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               maxLength={8}
               placeholder="EJ. K7M4P2"
-              className="w-full h-12 px-4 rounded-2xl bg-[#F3F5F8] border border-slate-200 text-center text-lg font-black font-mono tracking-[0.2em] uppercase text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1A4CE0]"
+              className="w-full h-12 px-4 rounded-lg bg-[#F3F5F8] border border-slate-200 text-center text-lg font-black font-mono tracking-[0.2em] uppercase text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1A4CE0]"
             />
           </div>
 
@@ -1588,12 +1588,12 @@ export const StudentJoinRoomModal: React.FC<StudentJoinRoomModalProps> = ({
               onChange={(e) => setName(e.target.value)}
               maxLength={48}
               placeholder="Ej. Lucía García"
-              className="w-full h-11 px-4 rounded-2xl bg-[#F3F5F8] border border-slate-200 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1A4CE0]"
+              className="w-full h-11 px-4 rounded-lg bg-[#F3F5F8] border border-slate-200 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1A4CE0]"
             />
           </div>
 
           {errMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800">
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800">
               {errMsg}
             </div>
           )}
@@ -1601,7 +1601,7 @@ export const StudentJoinRoomModal: React.FC<StudentJoinRoomModalProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 px-5 rounded-2xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
+            className="w-full py-3 px-5 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
             <span>Entrar en la Sala</span>
@@ -1627,8 +1627,8 @@ export const StudentLobbyScreen: React.FC<StudentLobbyScreenProps> = ({
 }) => {
   return (
     <div className="flex-1 flex items-center justify-center p-6 bg-[#F4F6FA]">
-      <div className="w-full max-w-xl bg-white border border-slate-200/90 rounded-3xl shadow-sm p-6 sm:p-8 space-y-6 text-center">
-        <div className="mx-auto w-14 h-14 rounded-2xl bg-[#EFF4FF] text-[#1A4CE0] flex items-center justify-center">
+      <div className="w-full max-w-xl bg-white border border-slate-200 rounded-xl shadow-xs p-6 sm:p-8 space-y-6 text-center">
+        <div className="mx-auto w-14 h-14 rounded-xl bg-[#EFF4FF] text-[#1A4CE0] flex items-center justify-center">
           <Clock className="w-7 h-7 animate-pulse" />
         </div>
 
@@ -1641,7 +1641,7 @@ export const StudentLobbyScreen: React.FC<StudentLobbyScreenProps> = ({
             />
             <span>Sala {room.code} · {studentName}</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             ¡Estás dentro! Esperando a que el profesor inicie el reto
           </h2>
           <p className="text-xs text-slate-500">
@@ -1649,7 +1649,7 @@ export const StudentLobbyScreen: React.FC<StudentLobbyScreenProps> = ({
           </p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 text-left space-y-2">
+        <div className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 text-left space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-slate-700">
             <span>Compañeros conectados en sala ({room.participants.length})</span>
             <span className="font-mono text-[#1A4CE0]">{room.code}</span>
@@ -1673,7 +1673,7 @@ export const StudentLobbyScreen: React.FC<StudentLobbyScreenProps> = ({
         <button
           type="button"
           onClick={onLeave}
-          className="px-5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-600 cursor-pointer"
+          className="px-5 py-2.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-600 cursor-pointer"
         >
           Salir de la sala
         </button>
@@ -1705,12 +1705,12 @@ export const LiveClassLeaderboardCard: React.FC<LiveClassLeaderboardCardProps> =
   const myIndex = submitted.findIndex((p) => p.participantId === myParticipantId);
 
   return (
-    <div className="bg-white rounded-2xl border border-[#1A4CE0]/30 p-5 space-y-4">
+    <div className="bg-white rounded-xl border border-[#1A4CE0]/30 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <Award className="w-5 h-5 text-[#1A4CE0]" />
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900">
+            <h3 className="text-sm font-bold text-slate-900">
               Clasificación en Tiempo Real · Sala {room.code}
             </h3>
             <p className="text-xs text-slate-500">
@@ -1719,7 +1719,7 @@ export const LiveClassLeaderboardCard: React.FC<LiveClassLeaderboardCardProps> =
           </div>
         </div>
         {myIndex >= 0 && (
-          <div className="px-3 py-1.5 rounded-xl bg-[#EFF4FF] text-[#1A4CE0] text-xs font-extrabold font-mono tabular-nums">
+          <div className="px-3 py-1.5 rounded-lg bg-[#EFF4FF] text-[#1A4CE0] text-xs font-bold font-mono tabular-nums">
             Tu puesto actual: #{myIndex + 1} · {(submitted[myIndex]?.totalScorePoints || 0).toFixed(1)} pts
           </div>
         )}
@@ -1731,7 +1731,7 @@ export const LiveClassLeaderboardCard: React.FC<LiveClassLeaderboardCardProps> =
           return (
             <div
               key={p.participantId}
-              className={`py-2.5 px-3 rounded-xl flex items-center justify-between gap-3 ${
+              className={`py-2.5 px-3 rounded-lg flex items-center justify-between gap-3 ${
                 isMe ? 'bg-[#EFF4FF]/70 font-bold' : ''
               }`}
             >

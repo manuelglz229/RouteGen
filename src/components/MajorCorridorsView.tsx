@@ -270,12 +270,12 @@ const CorridorMapControls: React.FC<{
 
   return (
     <div className="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2">
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm flex flex-col overflow-hidden">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
         <button
           type="button"
           onClick={() => changeZoom(1)}
           aria-label="Acercar mapa"
-          className="w-10 h-10 flex items-center justify-center text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0] transition-colors border-b border-slate-100 cursor-pointer"
+          className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0] transition-colors border-b border-slate-100 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -283,7 +283,7 @@ const CorridorMapControls: React.FC<{
           type="button"
           onClick={() => changeZoom(-1)}
           aria-label="Alejar mapa"
-          className="w-10 h-10 flex items-center justify-center text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0] transition-colors cursor-pointer"
+          className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0] transition-colors cursor-pointer"
         >
           <Minus className="w-4 h-4" />
         </button>
@@ -294,7 +294,7 @@ const CorridorMapControls: React.FC<{
         onClick={onResetWorld}
         title="Vista mundial completa"
         aria-label="Vista mundial completa"
-        className="w-10 h-10 bg-white rounded-2xl border border-slate-200/90 shadow-sm flex items-center justify-center text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0] transition-colors cursor-pointer"
+        className="w-9 h-9 bg-white rounded-xl border border-slate-200 shadow-sm flex items-center justify-center text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0] transition-colors cursor-pointer"
       >
         <Maximize2 className="w-4 h-4" />
       </button>
@@ -527,7 +527,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
       >
         {(!isApiLoaded || loading) && apiStatus !== APILoadingStatus.FAILED && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#E8ECF2]/80 backdrop-blur-xs pointer-events-none">
-            <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex items-center gap-2.5 text-xs font-medium text-slate-700">
+            <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm flex items-center gap-2.5 text-xs font-medium text-slate-700">
               <Loader2 className="w-4 h-4 text-[#1A4CE0] animate-spin" />
               <span>Cargando cartografía de corredores globales...</span>
             </div>
@@ -540,7 +540,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm text-xs font-semibold text-slate-800 hover:text-[#1A4CE0] transition-colors cursor-pointer"
+              className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 shadow-sm text-xs font-semibold text-slate-800 hover:text-[#1A4CE0] transition-colors cursor-pointer"
             >
               <PanelLeftOpen className="w-3.5 h-3.5 text-[#1A4CE0]" />
               <span>
@@ -597,10 +597,10 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
           <button
             type="button"
             onClick={() => setShowChokepointPins((v) => !v)}
-            className={`pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border shadow-sm text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            className={`pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border shadow-sm text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               showChokepointPins
                 ? 'bg-slate-900 border-slate-900 text-white'
-                : 'bg-white/95 border-slate-200/90 text-slate-700 hover:bg-white'
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
             <Anchor className="w-3.5 h-3.5" />
@@ -782,20 +782,27 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
             <InfoWindow
               position={selectedChokepoint.location}
               onCloseClick={() => setSelectedChokepointId(null)}
-              maxWidth={310}
+              maxWidth={320}
             >
-              <div className="p-1 text-slate-900 font-sans space-y-1.5">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#1A4CE0]">
+              <div className="p-1.5 text-slate-900 font-sans space-y-2">
+                <div className="text-[11px] font-semibold text-[#1A4CE0]">
                   {selectedChokepoint.kindLabel} · {selectedChokepoint.region}
                 </div>
-                <h4 className="text-sm font-bold leading-snug">{selectedChokepoint.name}</h4>
-                <p className="text-[11px] font-semibold text-slate-800">
-                  {selectedChokepoint.globalShareLabel} · {selectedChokepoint.dailyTrafficLabel}
-                </p>
+                <h4 className="text-sm font-bold leading-snug text-slate-900">{selectedChokepoint.name}</h4>
+                <div className="grid grid-cols-2 gap-1.5 bg-[#F8FAFC] border border-slate-200/80 rounded-lg p-2 text-[11px]">
+                  <div>
+                    <div className="text-[10px] text-slate-500">Cuota mundial</div>
+                    <div className="font-semibold text-slate-900 font-mono tabular-nums">{selectedChokepoint.globalShareLabel}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-slate-500">Tráfico diario</div>
+                    <div className="font-semibold text-slate-900 font-mono tabular-nums">{selectedChokepoint.dailyTrafficLabel}</div>
+                  </div>
+                </div>
                 <p className="text-[11px] text-slate-600 leading-relaxed">
                   {selectedChokepoint.summary}
                 </p>
-                <div className="pt-1 text-[11px] text-rose-700 font-medium leading-snug">
+                <div className="pt-1 border-t border-slate-100 text-[11px] text-rose-700 font-medium leading-snug">
                   Impacto si se bloquea: {selectedChokepoint.disruptionImpact}
                 </div>
               </div>
@@ -830,7 +837,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                   onClick={() => setSidebarOpen(false)}
                   aria-label="Ocultar panel lateral"
                   title="Ocultar panel lateral"
-                  className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   <PanelRightClose className="w-4 h-4" />
                 </button>
@@ -840,7 +847,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                 {selectedChokepoint ? (
                   <>
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#1A4CE0]">
+                      <div className="text-[11px] font-semibold text-[#1A4CE0]">
                         {selectedChokepoint.kindLabel} · {selectedChokepoint.region}
                       </div>
                       <h2 className="text-base font-bold text-slate-900 leading-snug">
@@ -851,8 +858,8 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/90 bg-[#F8FAFC] p-3 text-xs space-y-1">
-                      <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 text-xs space-y-1">
+                      <div className="text-[11px] font-medium text-slate-500">
                         Límite técnico / calado o ancho de vía
                       </div>
                       <div className="font-semibold text-slate-900">
@@ -864,7 +871,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                       {selectedChokepoint.summary}
                     </p>
 
-                    <div className="rounded-2xl border border-rose-200 bg-rose-50/90 p-3 text-xs text-rose-900 space-y-1">
+                    <div className="rounded-xl border border-rose-200 bg-rose-50/90 p-3 text-xs text-rose-900 space-y-1">
                       <div className="font-bold flex items-center gap-1.5 text-rose-800">
                         <ShieldAlert className="w-4 h-4 shrink-0" />
                         <span>¿Qué ocurre si se bloquea o congestiona?</span>
@@ -876,9 +883,9 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
 
                     {selectedChokepoint.newsLinks && selectedChokepoint.newsLinks.length > 0 && (
                       <div className="space-y-2 pt-2">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <div className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                           <Globe className="w-3.5 h-3.5 text-[#1A4CE0]" />
-                          <span>Noticias e Inteligencia Operativa en Directo</span>
+                          <span>Noticias e inteligencia operativa en directo</span>
                         </div>
                         <div className="space-y-1.5">
                           {selectedChokepoint.newsLinks.map((news, idx) => (
@@ -887,7 +894,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                               href={news.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="block p-3 rounded-xl border border-slate-200 bg-[#F8FAFF] hover:border-[#1A4CE0] hover:bg-[#EEF4FF] transition-colors group"
+                              className="block p-3 rounded-lg border border-slate-200 bg-[#F8FAFF] hover:border-[#1A4CE0] hover:bg-[#EEF4FF] transition-colors group"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="text-xs font-semibold text-slate-900 group-hover:text-[#1A4CE0] transition-colors leading-snug">
@@ -909,7 +916,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                     <button
                       type="button"
                       onClick={() => setPresetId(presetId === 'hybrid' ? 'clean_light' : 'hybrid')}
-                      className="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-2 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Compass className="w-4 h-4 text-[#1A4CE0]" />
                       <span>
@@ -921,7 +928,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
 
                     {selectedChokepoint.relatedCorridorIds.length > 0 && (
                       <div className="space-y-2 pt-1">
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <div className="text-xs font-semibold text-slate-600">
                           Corredores vinculados a este paso
                         </div>
                         <div className="space-y-1.5">
@@ -938,11 +945,11 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                                   setModeFilter('all');
                                   handleSelectCorridor(corr.id);
                                 }}
-                                className="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-[#1A4CE0] hover:bg-[#F8FAFF] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                                className="w-full text-left p-2.5 rounded-lg border border-slate-200 hover:border-[#1A4CE0] hover:bg-[#F8FAFF] flex items-center justify-between gap-2 transition-colors cursor-pointer"
                               >
                                 <div className="flex items-center gap-2 min-w-0">
                                   <span
-                                    className="w-6 h-6 rounded-lg flex items-center justify-center text-white shrink-0"
+                                    className="w-6 h-6 rounded-md flex items-center justify-center text-white shrink-0"
                                     style={{ backgroundColor: MODE_META[corr.mode].color }}
                                   >
                                     <Icon className="w-3.5 h-3.5" />
@@ -963,40 +970,40 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                   <>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#1A4CE0]">
+                        <div className="text-[11px] font-semibold text-[#1A4CE0]">
                           {MODE_META[selectedCorridor.mode].label} · {selectedCorridor.regionLabel}
                         </div>
                         <h2 className="text-base font-bold text-slate-900 leading-snug mt-0.5">
                           {selectedCorridor.name}
                         </h2>
                       </div>
-                      <span className="font-mono text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md shrink-0">
+                      <span className="font-mono text-[11px] font-medium text-slate-500 shrink-0">
                         {selectedCorridor.code}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2">
-                      <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-2.5">
-                        <div className="text-[10px] font-semibold text-slate-500">Distancia</div>
+                      <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-2.5">
+                        <div className="text-[10px] font-medium text-slate-500">Distancia</div>
                         <div className="text-xs font-bold font-mono text-slate-900 tabular-nums mt-0.5">
                           {selectedCorridor.distanceKm.toLocaleString('es-ES')} km
                         </div>
                       </div>
-                      <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-2.5">
-                        <div className="text-[10px] font-semibold text-slate-500">Tránsito</div>
+                      <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-2.5">
+                        <div className="text-[10px] font-medium text-slate-500">Tránsito</div>
                         <div className="text-xs font-bold text-slate-900 mt-0.5">
                           {selectedCorridor.typicalDurationLabel}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-2.5">
-                        <div className="text-[10px] font-semibold text-slate-500">Capacidad</div>
+                      <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-2.5">
+                        <div className="text-[10px] font-medium text-slate-500">Capacidad</div>
                         <div className="text-[11px] font-semibold text-slate-900 mt-0.5 leading-tight">
                           {selectedCorridor.unitCapacityLabel}
                         </div>
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 text-xs text-slate-600 space-y-2 leading-relaxed">
+                    <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-slate-600 space-y-2 leading-relaxed">
                       <p>
                         <strong className="text-slate-900">Peso comercial:</strong>{' '}
                         {selectedCorridor.tradeShareLabel}.
@@ -1020,7 +1027,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                       const RiskIcon = risk.Icon;
                       return (
                         <div
-                          className={`rounded-2xl border p-3 flex items-start gap-2.5 text-xs leading-snug ${risk.bgClass}`}
+                          className={`rounded-xl border p-3 flex items-start gap-2.5 text-xs leading-snug ${risk.bgClass}`}
                         >
                           <RiskIcon className={`w-4 h-4 shrink-0 mt-0.5 ${risk.textClass}`} />
                           <div>
@@ -1033,7 +1040,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
 
                     {selectedCorridor.waypoints.length > 0 && (
                       <div className="space-y-2">
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <div className="text-xs font-semibold text-slate-600">
                           Pasos estratégicos y escalas (pulsa para enfocar)
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -1050,7 +1057,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                                     handleSelectChokepoint(linkedChk.id);
                                   }
                                 }}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-medium transition-colors ${
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
                                   linkedChk
                                     ? 'bg-white border-amber-300 text-slate-900 hover:border-[#1A4CE0] hover:text-[#1A4CE0] cursor-pointer'
                                     : 'bg-slate-50 border-slate-200 text-slate-700 cursor-default'
@@ -1073,7 +1080,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                   <button
                     type="button"
                     onClick={() => handleSimulate(selectedCorridor)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                    className="w-full py-2.5 px-4 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                   >
                     <span>
                       Simular en comparador ({selectedCorridor.origin.city} →{' '}
@@ -1116,7 +1123,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                       onClick={() => setSidebarOpen(false)}
                       aria-label="Ocultar panel lateral"
                       title="Ocultar panel lateral"
-                      className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
                     >
                       <PanelRightClose className="w-4 h-4" />
                     </button>
@@ -1124,14 +1131,14 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                 </div>
 
                 {/* Section Switcher */}
-                <div className="grid grid-cols-2 gap-1 bg-[#F3F5F8] p-1 rounded-xl text-xs font-medium">
+                <div className="grid grid-cols-2 gap-1 bg-[#F3F5F8] p-1 rounded-lg text-xs font-medium">
                   <button
                     type="button"
                     onClick={() => {
                       setDeckSection('corridors');
                       setSelectedChokepointId(null);
                     }}
-                    className={`py-1.5 px-2.5 rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                    className={`py-1.5 px-2.5 rounded-md transition-all whitespace-nowrap cursor-pointer ${
                       deckSection === 'corridors'
                         ? 'bg-white text-slate-900 shadow-xs font-semibold'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1142,7 +1149,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                   <button
                     type="button"
                     onClick={() => setDeckSection('chokepoints')}
-                    className={`py-1.5 px-2.5 rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                    className={`py-1.5 px-2.5 rounded-md transition-all whitespace-nowrap cursor-pointer ${
                       deckSection === 'chokepoints'
                         ? 'bg-white text-slate-900 shadow-xs font-semibold'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1164,7 +1171,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                         ? 'Buscar ruta, ciudad, región o carga...'
                         : 'Buscar estrecho, canal o frontera...'
                     }
-                    className="w-full h-9 pl-9 pr-8 rounded-xl bg-[#F3F5F8] border border-slate-200/80 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1A4CE0]"
+                    className="w-full h-9 pl-9 pr-8 rounded-lg bg-[#F3F5F8] border border-slate-200/80 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1A4CE0]"
                   />
                   {sidebarQuery && (
                     <button
@@ -1214,7 +1221,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                       aria-label="Filtrar por capacidad TEU o equivalente"
                       value={capacityFilter}
                       onChange={(e) => setCapacityFilter(e.target.value as CapacityFilter)}
-                      className="w-full h-8 px-2.5 rounded-xl bg-[#F3F5F8] border border-slate-200/80 text-[11px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-[#1A4CE0] cursor-pointer"
+                      className="w-full h-8 px-2.5 rounded-lg bg-[#F3F5F8] border border-slate-200/80 text-[11px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-[#1A4CE0] cursor-pointer"
                     >
                       <option value="all">Capacidad TEU / Equivalente: Todas las escalas</option>
                       <option value="mega">Megabuques ULCV (18.000 – 24.000+ TEU)</option>
@@ -1231,7 +1238,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
               {/* Scrollable Items List */}
               <div ref={listScrollRef} className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
                 {error && (
-                  <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
                     {error}
                   </div>
                 )}
@@ -1239,7 +1246,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                 {deckSection === 'corridors' && (
                   <>
                     {filteredCorridors.length === 0 ? (
-                      <div className="p-5 rounded-2xl border border-slate-200 bg-[#F8FAFC] text-center space-y-2">
+                      <div className="p-5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-center space-y-2">
                         <p className="text-xs text-slate-600">
                           No hay corredores que coincidan con ese filtro o búsqueda.
                         </p>
@@ -1250,7 +1257,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                             setModeFilter('all');
                             setCapacityFilter('all');
                           }}
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-[#1A4CE0] hover:bg-slate-50 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-[#1A4CE0] hover:bg-slate-50 cursor-pointer"
                         >
                           Restablecer filtros
                         </button>
@@ -1278,16 +1285,16 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                                 handleSelectCorridor(c.id);
                               }
                             }}
-                            className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                            className={`p-3.5 rounded-xl border transition-colors cursor-pointer ${
                               isSelected
-                                ? 'border-[#1A4CE0] bg-[#F8FAFF] ring-2 ring-[#1A4CE0]/12'
+                                ? 'border-[#1A4CE0] bg-[#F8FAFF] ring-1 ring-[#1A4CE0]/20'
                                 : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                             }`}
                           >
                             <div className="flex items-start justify-between gap-2.5">
                               <div className="flex items-start gap-2.5 min-w-0">
                                 <span
-                                  className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white"
+                                  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white"
                                   style={{ backgroundColor: modeColor }}
                                 >
                                   <Icon className="w-4 h-4" />
@@ -1332,7 +1339,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                                     e.stopPropagation();
                                     setDetailDrawerOpen(true);
                                   }}
-                                  className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                                  className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
                                 >
                                   <span>Ver ficha didáctica</span>
                                   <ChevronRight className="w-3.5 h-3.5" />
@@ -1343,7 +1350,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                                     e.stopPropagation();
                                     handleSimulate(c);
                                   }}
-                                  className="py-1.5 px-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-700 hover:text-[#1A4CE0] text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                                  className="py-1.5 px-2.5 rounded-lg bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-700 hover:text-[#1A4CE0] text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
                                 >
                                   Simular
                                 </button>
@@ -1359,14 +1366,14 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                 {deckSection === 'chokepoints' && (
                   <>
                     {filteredChokepoints.length === 0 ? (
-                      <div className="p-5 rounded-2xl border border-slate-200 bg-[#F8FAFC] text-center space-y-2">
+                      <div className="p-5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-center space-y-2">
                         <p className="text-xs text-slate-600">
                           No hay pasos estratégicos que coincidan con «{sidebarQuery}».
                         </p>
                         <button
                           type="button"
                           onClick={() => setSidebarQuery('')}
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-[#1A4CE0] hover:bg-slate-50 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-[#1A4CE0] hover:bg-slate-50 cursor-pointer"
                         >
                           Limpiar búsqueda
                         </button>
@@ -1392,15 +1399,15 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                                 handleSelectChokepoint(chk.id);
                               }
                             }}
-                            className={`p-3.5 rounded-2xl border transition-all cursor-pointer space-y-1.5 ${
+                            className={`p-3.5 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
                               isSelected
-                                ? 'border-[#1A4CE0] bg-[#F8FAFF] ring-2 ring-[#1A4CE0]/12'
+                                ? 'border-[#1A4CE0] bg-[#F8FAFF] ring-1 ring-[#1A4CE0]/20'
                                 : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                             }`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                <div className="text-[11px] font-medium text-slate-500">
                                   {chk.kindLabel} · {chk.region}
                                 </div>
                                 <h3 className="text-xs font-bold text-slate-900 mt-0.5">
@@ -1427,7 +1434,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                                     e.stopPropagation();
                                     setDetailDrawerOpen(true);
                                   }}
-                                  className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                                  className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
                                 >
                                   <span>Ver ficha e impacto</span>
                                   <ChevronRight className="w-3.5 h-3.5" />
@@ -1438,7 +1445,7 @@ export const MajorCorridorsView: React.FC<MajorCorridorsViewProps> = ({ onSimula
                                     e.stopPropagation();
                                     setPresetId(presetId === 'hybrid' ? 'clean_light' : 'hybrid');
                                   }}
-                                  className="py-1.5 px-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-700 hover:text-[#1A4CE0] text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                                  className="py-1.5 px-2.5 rounded-lg bg-white border border-slate-200 hover:border-[#1A4CE0] text-slate-700 hover:text-[#1A4CE0] text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
                                 >
                                   {presetId === 'hybrid' ? 'Mapa claro' : 'Satélite'}
                                 </button>

@@ -64,7 +64,7 @@ export const RiskAlertList: React.FC<{ alerts?: RouteRiskAlert[] }> = ({ alerts 
         const Icon = isHigh ? ShieldAlert : isMedium ? AlertTriangle : Info;
 
         return (
-          <div key={alert.id} className={`rounded-2xl border p-3 flex items-start gap-2.5 ${boxClass}`}>
+          <div key={alert.id} className={`rounded-xl border p-3 flex items-start gap-2.5 ${boxClass}`}>
             <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${iconClass}`} />
             <div className="min-w-0 space-y-0.5">
               <div className="text-xs font-bold leading-snug">{alert.title}</div>
@@ -167,8 +167,8 @@ export const LiveNewsCheckCard: React.FC<LiveNewsCheckCardProps> = ({
         type="button"
         onClick={() => void handleCheck()}
         disabled={loading}
-        className={`w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-[#EFF4FF] hover:border-[#1A4CE0]/40 text-slate-800 hover:text-[#1A4CE0] font-semibold transition-all cursor-pointer disabled:opacity-60 ${
-          compact ? 'px-3 py-1.5 text-[11px]' : 'px-3.5 py-2.5 text-xs'
+        className={`w-full inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] hover:bg-[#EFF4FF] hover:border-[#1A4CE0]/40 text-slate-800 hover:text-[#1A4CE0] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+          compact ? 'px-3 py-1.5 text-[11px]' : 'px-3.5 py-2 text-xs'
         }`}
       >
         {loading ? (
@@ -188,7 +188,7 @@ export const LiveNewsCheckCard: React.FC<LiveNewsCheckCardProps> = ({
 
   if (errorMsg) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+      <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
         <div className="flex items-start gap-2 text-[11px] text-amber-900">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
           <span>{errorMsg}</span>
@@ -209,7 +209,7 @@ export const LiveNewsCheckCard: React.FC<LiveNewsCheckCardProps> = ({
   const badge = STATUS_BADGE[result.status] || STATUS_BADGE.PRECAUCION;
 
   return (
-    <div className={`rounded-2xl border p-3.5 space-y-2.5 ${badge.borderClass}`}>
+    <div className={`rounded-xl border p-3.5 space-y-2.5 ${badge.borderClass}`}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
           <Newspaper className="w-3.5 h-3.5 text-[#1A4CE0]" />
@@ -240,7 +240,7 @@ export const LiveNewsCheckCard: React.FC<LiveNewsCheckCardProps> = ({
 
       {result.sources && result.sources.length > 0 && (
         <div className="pt-2 border-t border-slate-200/70 space-y-1">
-          <span className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+          <span className="block text-[11px] font-medium text-slate-500">
             Fuentes consultadas
           </span>
           <div className="flex flex-wrap gap-1.5">

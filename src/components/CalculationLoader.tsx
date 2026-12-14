@@ -53,10 +53,10 @@ export const CalculationLoader: React.FC<CalculationLoaderProps> = ({
 
   return (
     <main className="flex-1 bg-[#F4F6FA] flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-lg bg-white border border-slate-200/80 rounded-3xl shadow-sm p-7 sm:p-8 space-y-6">
+      <div className="w-full max-w-lg bg-white border border-slate-200 rounded-xl shadow-xs p-7 sm:p-8 space-y-6">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#EFF4FF] text-[#1A4CE0] flex items-center justify-center shrink-0 relative">
-            <RouteIcon className="w-6 h-6" />
+          <div className="w-11 h-11 rounded-lg bg-[#EFF4FF] text-[#1A4CE0] flex items-center justify-center shrink-0 relative">
+            <RouteIcon className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">
@@ -85,11 +85,11 @@ export const CalculationLoader: React.FC<CalculationLoaderProps> = ({
             return (
               <div
                 key={step.key}
-                className={`flex items-start gap-3 p-3.5 rounded-2xl border transition-colors ${
+                className={`flex items-start gap-3 p-3.5 rounded-lg border transition-colors ${
                   status === 'active'
                     ? 'bg-[#F8FAFF] border-[#1A4CE0]/30'
                     : status === 'done'
-                      ? 'bg-[#F8FAFC] border-slate-200/80'
+                      ? 'bg-[#F8FAFC] border-slate-200'
                       : 'bg-white border-slate-100 opacity-60'
                 }`}
               >

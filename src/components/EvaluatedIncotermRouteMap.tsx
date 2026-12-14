@@ -439,7 +439,7 @@ export const EvaluatedIncotermRouteMap: React.FC<EvaluatedIncotermRouteMapProps>
                 onCloseClick={() => setActiveNodeIndex(null)}
               >
                 <div className="max-w-[275px] p-1 space-y-1.5 text-slate-900">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#1A4CE0]">
+                  <div className="text-[11px] font-semibold text-[#1A4CE0]">
                     {activeNode.nodeIndex === 0
                       ? 'Origen de la operación'
                       : activeNode.nodeIndex === analysis.nodes.length - 1
@@ -470,7 +470,7 @@ export const EvaluatedIncotermRouteMap: React.FC<EvaluatedIncotermRouteMapProps>
                             : 'bg-slate-50 border-slate-200'
                     }`}
                   >
-                    <div className="text-[10px] font-bold uppercase tracking-wide text-slate-900">
+                    <div className="text-[11px] font-bold text-slate-900">
                       Incoterm {previewIncoterm} en este punto
                     </div>
                     <div className="text-[11px] font-semibold text-slate-900 leading-snug">

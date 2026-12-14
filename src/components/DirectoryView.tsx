@@ -13,6 +13,7 @@ import {
   Search,
   Ship,
   TrainFront,
+  TrendingUp,
   Warehouse,
 } from 'lucide-react';
 import {
@@ -25,9 +26,11 @@ import {
   type StructureKind,
 } from '../types/logistics';
 import {
+  CARGO_CAPABILITY_LABELS,
   getDynamicCapacityFilters,
   getDynamicCargoFilters,
   getStructureTeuInfo,
+  getTrafficLevelMeta,
   matchesDynamicStructureFilters,
 } from '../utils/teuMetadata';
 import { ConnectionsListModal } from './ConnectionsListModal';
@@ -340,28 +343,28 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
   return (
     <div className="flex-1 flex flex-col bg-[#F4F6FA] overflow-hidden">
       {/* Subheader Tabs */}
-      <div className="bg-white border-b border-slate-200/80 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-10">
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-10">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-xl bg-[#EFF4FF] text-[#1A4CE0] flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-lg bg-[#EFF4FF] text-[#1A4CE0] flex items-center justify-center shrink-0">
             <Network className="w-4 h-4" />
           </span>
           <div className="min-w-0">
             <h1 className="text-sm font-bold text-slate-900 truncate">
               Infraestructuras Logísticas y Conexiones Globales
             </h1>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="text-xs text-slate-500 truncate">
               Puertos, terminales de tren, aeropuertos y plataformas logísticas conectados en el mapa
             </p>
           </div>
         </div>
 
-        <div className="flex items-center bg-[#F3F5F8] p-1 rounded-xl shrink-0">
+        <div className="flex items-center bg-[#F4F6FA] border border-slate-200/80 p-0.5 rounded-lg shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('map')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'map'
-                ? 'bg-white text-slate-900 shadow-xs'
+                ? 'bg-white text-slate-900 shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -371,9 +374,9 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
           <button
             type="button"
             onClick={() => setActiveTab('search')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'search'
-                ? 'bg-white text-slate-900 shadow-xs'
+                ? 'bg-white text-slate-900 shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -421,23 +424,23 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           <div className="max-w-7xl mx-auto space-y-5">
             {/* Search & AJAX Filters */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
               <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
                 <form onSubmit={handleCatalogSearchSubmit} className="flex items-center gap-2 flex-1 max-w-xl">
                   <div className="relative flex-1">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Buscar puerto, estación, aeropuerto, código IATA/LOCODE o ciudad..."
-                      className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0] focus:ring-2 focus:ring-[#1A4CE0]/15"
+                      className="w-full pl-9 pr-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none focus:border-[#1A4CE0] focus:ring-2 focus:ring-[#1A4CE0]/12"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={isLoadingCatalog}
-                    className="px-4 py-2 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] disabled:bg-blue-400 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] disabled:bg-blue-400 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5"
                   >
                     {isLoadingCatalog ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -448,7 +451,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                   </button>
                 </form>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+                <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
                   {(
                     [
                       { id: 'all', label: 'Todos' },
@@ -462,10 +465,10 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                       key={tab.id}
                       type="button"
                       onClick={() => handleCatalogFilterChange(tab.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                         kindFilter === tab.id
-                          ? 'bg-[#1A4CE0] text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          ? 'bg-[#1A4CE0] text-white'
+                          : 'bg-[#F4F6FA] text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
                       }`}
                     >
                       {tab.label}
@@ -476,14 +479,15 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
 
               {/* Dynamic Capacity & Cargo Filters Row */}
               <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
-                <span className="text-[11px] font-semibold text-slate-500">
-                  Filtros del modo:
+                <span className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
+                  <TrendingUp className="w-3.5 h-3.5 text-[#1A4CE0]" />
+                  <span>Tráfico y carga:</span>
                 </span>
                 <select
                   value={capacityFilter}
                   onChange={(e) => handleCatalogCapacityChange(e.target.value)}
-                  aria-label="Filtrar catálogo por escala o capacidad"
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                  aria-label="Filtrar catálogo por tráfico o volumen"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                 >
                   {dynamicCapacityOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -498,7 +502,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                     handleCatalogCargoChange(e.target.value as 'all' | CargoCapabilityTag)
                   }
                   aria-label="Filtrar catálogo por tipo de carga"
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                 >
                   {dynamicCargoOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -523,7 +527,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                         append: false,
                       });
                     }}
-                    className="text-[11px] font-semibold text-[#1A4CE0] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#1A4CE0] hover:underline cursor-pointer"
                   >
                     Limpiar filtros
                   </button>
@@ -532,15 +536,15 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
             </div>
 
             {errorMsg && (
-              <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl px-4 py-3 text-xs">
+              <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-xs">
                 {errorMsg}
               </div>
             )}
 
             {/* Count Banner */}
             {!isLoadingCatalog && displayedCatalog.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-600">
-                <span>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-slate-600">
+                <span className="tabular-nums">
                   Mostrando{' '}
                   <strong className="font-mono text-slate-900">
                     {displayedCatalog.length.toLocaleString('es-ES')}
@@ -558,8 +562,8 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                   )}
                 </span>
                 {catalogHasMore && (
-                  <span className="text-[11px] text-slate-500">
-                    Puedes seguir cargando más páginas al final del listado
+                  <span className="text-xs text-slate-500">
+                    Más resultados disponibles al final del listado
                   </span>
                 )}
               </div>
@@ -577,22 +581,28 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                   {displayedCatalog.map((hub) => {
                     const meta = STRUCTURE_KIND_META[hub.kind];
                     const Icon = getKindIcon(hub.kind);
+                    const teuInfo = getStructureTeuInfo(hub);
+                    const trafficMeta = getTrafficLevelMeta(teuInfo.teuTier);
+                    const cargoSummary = teuInfo.cargoCapabilities
+                      .slice(0, 4)
+                      .map((tag) => CARGO_CAPABILITY_LABELS[tag] || tag)
+                      .join(' · ');
                     return (
                       <div
                         key={hub.id}
-                        className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 p-4 shadow-xs flex flex-col justify-between transition-all"
+                        className="bg-white rounded-xl border border-slate-200 hover:border-slate-300 p-4 flex flex-col justify-between transition-colors"
                       >
-                        <div className="space-y-2.5">
-                          <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2 text-xs">
                             <span
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold"
-                              style={{ backgroundColor: meta.bgLight, color: meta.textDark }}
+                              className="inline-flex items-center gap-1.5 font-semibold"
+                              style={{ color: meta.textDark }}
                             >
-                              <Icon className="w-3.5 h-3.5" />
+                              <Icon className="w-3.5 h-3.5 shrink-0" />
                               <span>{hub.kindLabel}</span>
                             </span>
                             {hub.code && (
-                              <span className="font-mono text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                              <span className="font-mono text-[11px] font-semibold text-slate-500 tabular-nums">
                                 {hub.code}
                               </span>
                             )}
@@ -608,27 +618,40 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                             </p>
                           </div>
 
-                          {(() => {
-                            const teuInfo = getStructureTeuInfo(hub);
-                            return (
-                              <div className="flex flex-wrap items-center gap-1">
-                                <span className="px-2 py-0.5 rounded-md bg-[#EFF4FF] text-[#1A4CE0] text-[10px] font-semibold">
-                                  {teuInfo.teuLabel}
-                                </span>
-                                {teuInfo.cargoCapabilities.slice(0, 4).map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="px-1.5 py-0.5 rounded border border-slate-200 text-slate-600 text-[9px] font-bold"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
+                          <div className="grid grid-cols-2 divide-x divide-slate-100 border-y border-slate-100 py-2.5">
+                            <div className="pr-3 min-w-0">
+                              <div className="text-[11px] text-slate-500">Tráfico anual</div>
+                              <div
+                                className="text-xs font-semibold font-mono text-slate-900 tabular-nums truncate mt-0.5"
+                                title={teuInfo.teuLabel}
+                              >
+                                {teuInfo.teuLabel}
                               </div>
-                            );
-                          })()}
+                            </div>
+                            <div className="pl-3 min-w-0">
+                              <div className="text-[11px] text-slate-500">Nivel operativo</div>
+                              <div
+                                className="text-xs font-semibold truncate mt-0.5 inline-flex items-center gap-1.5 max-w-full"
+                                style={{ color: trafficMeta.textColor }}
+                              >
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: trafficMeta.textColor }}
+                                />
+                                <span className="truncate">{trafficMeta.shortLabel}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {cargoSummary && (
+                            <p className="text-[11px] text-slate-500 leading-snug">
+                              <span className="font-medium text-slate-700">Carga:</span>{' '}
+                              {cargoSummary}
+                            </p>
+                          )}
 
                           {hub.connectionsHint && (
-                            <p className="text-[11px] text-slate-600 bg-[#F3F5F8] px-2.5 py-1.5 rounded-lg">
+                            <p className="text-[11px] text-slate-500 leading-snug">
                               {hub.connectionsHint}
                             </p>
                           )}
@@ -642,7 +665,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                                 e.stopPropagation();
                                 setOpenDropdownId((prev) => (prev === hub.id ? null : hub.id));
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1A4CE0] hover:bg-[#153DB8] text-white text-xs font-semibold transition-colors cursor-pointer"
                             >
                               <Network className="w-3.5 h-3.5" />
                               <span>Ver conexiones</span>
@@ -656,7 +679,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                             {openDropdownId === hub.id && (
                               <div
                                 onClick={(e) => e.stopPropagation()}
-                                className="absolute left-0 bottom-full mb-1.5 w-52 rounded-2xl bg-white border border-slate-200 shadow-xl py-1.5 z-30"
+                                className="absolute left-0 bottom-full mb-1.5 w-52 rounded-xl bg-white border border-slate-200 shadow-lg py-1 z-30"
                               >
                                 <button
                                   type="button"
@@ -668,7 +691,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                                     setAutoOpenConnections(true);
                                     setActiveTab('map');
                                   }}
-                                  className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-[#EFF4FF] hover:text-[#1A4CE0] flex items-center gap-2 transition-colors cursor-pointer"
+                                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-800 hover:bg-[#EFF4FF] hover:text-[#1A4CE0] flex items-center gap-2 transition-colors cursor-pointer"
                                 >
                                   <MapIcon className="w-3.5 h-3.5 text-[#1A4CE0]" />
                                   <span>Ver en mapa</span>
@@ -676,7 +699,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                                 <button
                                   type="button"
                                   onClick={() => void handleOpenConnectionsList(hub)}
-                                  className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-[#EFF4FF] hover:text-[#1A4CE0] flex items-center gap-2 transition-colors cursor-pointer"
+                                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-800 hover:bg-[#EFF4FF] hover:text-[#1A4CE0] flex items-center gap-2 transition-colors cursor-pointer"
                                 >
                                   <List className="w-3.5 h-3.5 text-[#1A4CE0]" />
                                   <span>Ver listado completo</span>
@@ -691,7 +714,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                               onClick={() =>
                                 onSelectRouteFromStructure(structureToPlacePoint(hub, 'origin'))
                               }
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer"
                             >
                               <span>Simular</span>
                               <ArrowRight className="w-3 h-3" />
@@ -703,7 +726,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title="Abrir en Google Maps"
-                                className="p-1.5 rounded-xl border border-slate-200 text-[#1A4CE0] hover:bg-slate-50"
+                                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-[#1A4CE0] hover:bg-slate-50"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
                               </a>
@@ -722,7 +745,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                       type="button"
                       onClick={handleLoadMoreCatalog}
                       disabled={isLoadingMoreCatalog}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-[#1A4CE0]/50 hover:text-[#1A4CE0] text-slate-800 text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-65"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#1A4CE0]/50 hover:text-[#1A4CE0] text-slate-800 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-65"
                     >
                       {isLoadingMoreCatalog ? (
                         <>
@@ -740,7 +763,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ onSelectRouteFromS
                 )}
               </>
             ) : (
-              <div className="text-center py-16 bg-white rounded-2xl border border-slate-200">
+              <div className="text-center py-16 bg-white rounded-xl border border-slate-200">
                 <Building2 className="w-10 h-10 text-slate-300 mx-auto mb-3" />
                 <h2 className="text-sm font-semibold text-slate-900">
                   No se encontraron infraestructuras

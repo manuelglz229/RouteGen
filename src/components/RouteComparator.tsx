@@ -324,7 +324,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
         {[1, 2, 3, 4].map((n) => (
           <div
             key={n}
-            className="p-4 rounded-2xl border border-slate-200 space-y-3 animate-pulse"
+            className="p-4 rounded-xl border border-slate-200 space-y-3 animate-pulse"
           >
             <div className="flex items-center justify-between">
               <div className="h-4 w-36 bg-slate-200 rounded" />
@@ -345,8 +345,8 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
     return (
       <aside className="w-full h-full bg-white p-6 flex flex-col justify-center">
         <div className="max-w-xs mx-auto text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#EFF4FF] text-[#1A4CE0] flex items-center justify-center mx-auto">
-            <RouteIcon className="w-6 h-6" />
+          <div className="w-11 h-11 rounded-xl bg-[#EFF4FF] text-[#1A4CE0] flex items-center justify-center mx-auto">
+            <RouteIcon className="w-5 h-5" />
           </div>
           <h3 className="text-base font-semibold text-slate-900">
             Sin rutas calculadas todavía
@@ -394,21 +394,21 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
       });
 
     return (
-      <aside className="fixed inset-x-0 bottom-0 top-14 z-40 bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 flex flex-col overflow-hidden lg:static lg:inset-auto lg:z-auto lg:rounded-none lg:shadow-none lg:border-t-0 lg:w-full lg:h-full">
+      <aside className="fixed inset-x-0 bottom-0 top-14 z-40 bg-white rounded-t-2xl shadow-2xl border-t border-slate-200 flex flex-col overflow-hidden lg:static lg:inset-auto lg:z-auto lg:rounded-none lg:shadow-none lg:border-t-0 lg:w-full lg:h-full">
         {/* Mobile bottom-sheet pull handle */}
         <div className="lg:hidden pt-2.5 pb-1 flex justify-center shrink-0">
           <span className="w-10 h-1 rounded-full bg-slate-300" />
         </div>
 
         {/* Sticky Details Header */}
-        <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-white">
+        <div className="px-4 py-3 border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0 bg-white">
           <button
             type="button"
             onClick={() => {
               setShowDetails(false);
               onHighlightLeg(null);
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F3F5F8] hover:bg-[#E7ECF5] text-xs font-semibold text-slate-800 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Volver a las rutas</span>
@@ -420,7 +420,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                 href={googleMapsDirUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-[#1A4CE0] hover:bg-[#EFF4FF] transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#1A4CE0] hover:bg-[#EFF4FF] transition-colors"
               >
                 <span className="hidden sm:inline">Google Maps</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -433,7 +433,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                 onHighlightLeg(null);
               }}
               aria-label="Cerrar detalles"
-              className="lg:hidden p-1.5 rounded-xl text-slate-500 hover:bg-slate-100 cursor-pointer"
+              className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -446,22 +446,22 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <span
-                className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 text-white shadow-xs"
+                className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white"
                 style={{
                   backgroundColor:
                     meta.variantColors[(selectedRoute.variantIndex ?? 0) % meta.variantColors.length],
                 }}
               >
-                <SelectedIcon className="w-5 h-5" />
+                <SelectedIcon className="w-4.5 h-4.5" />
               </span>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-tight">
                     {selectedRoute.label}
                   </h3>
                   {selectedRoute.effectiveLoadType && (
-                    <span className="px-2 py-0.5 rounded-md bg-[#EFF4FF] text-[#1A4CE0] text-[10px] font-bold">
-                      {formatLoadBadge(selectedRoute.effectiveLoadType)}
+                    <span className="text-xs font-mono font-semibold text-[#1A4CE0]">
+                      · {formatLoadBadge(selectedRoute.effectiveLoadType)}
                     </span>
                   )}
                 </div>
@@ -475,29 +475,29 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
               <button
                 type="button"
                 onClick={() => onHighlightLeg(null)}
-                className="text-[11px] font-semibold text-[#1A4CE0] hover:underline shrink-0 cursor-pointer"
+                className="text-xs font-semibold text-[#1A4CE0] hover:underline shrink-0 cursor-pointer"
               >
                 Ver todo
               </button>
             )}
           </div>
 
-          {/* Operational Metrics Strip (No Prices) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#F3F5F8] rounded-2xl p-3 text-xs tabular-nums">
+          {/* Operational Metrics Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#F8FAFC] border border-slate-200/80 rounded-xl p-3 text-xs tabular-nums">
             <div>
-              <span className="block text-[10px] text-slate-500">Distancia total</span>
+              <span className="block text-[11px] text-slate-500">Distancia total</span>
               <span className="font-bold font-mono text-slate-900">
                 {selectedRoute.totalDistanceKm.toLocaleString('es-ES')} km
               </span>
             </div>
             <div>
-              <span className="block text-[10px] text-slate-500">Duración total</span>
+              <span className="block text-[11px] text-slate-500">Duración total</span>
               <span className="font-bold text-slate-900">
                 {formatDurationHuman(selectedRoute.totalDurationHours)}
               </span>
             </div>
             <div>
-              <span className="block text-[10px] text-slate-500">
+              <span className="block text-[11px] text-slate-500">
                 {selectedRoute.mode === 'road' && selectedRoute.transfersCount === 0
                   ? 'Paradas HGV'
                   : 'Transbordos'}
@@ -509,7 +509,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
               </span>
             </div>
             <div>
-              <span className="block text-[10px] text-slate-500">Emisiones CO₂</span>
+              <span className="block text-[11px] text-slate-500">Emisiones CO₂</span>
               <span className="font-bold font-mono text-slate-900">
                 {selectedRoute.co2Kg >= 1000
                   ? `${(selectedRoute.co2Kg / 1000).toFixed(2)} t`
@@ -519,7 +519,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
           </div>
 
           {/* Transit vs Dwell & Load Efficiency Summary */}
-          <div className="bg-[#F8FAFC] border border-slate-200/80 rounded-2xl p-3 space-y-2 text-xs text-slate-600">
+          <div className="bg-[#F8FAFC] border border-slate-200/80 rounded-xl p-3 space-y-2 text-xs text-slate-600">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
               <span className="inline-flex items-center gap-1 font-medium text-slate-800">
                 <Clock className="w-3.5 h-3.5 text-[#1A4CE0]" />
@@ -652,7 +652,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
           )}
 
           {/* Incoterm 2020 Route Integration Panel */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <Scale className="w-4 h-4 text-[#1A4CE0] shrink-0" />
@@ -669,7 +669,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                     )
                   }
                   aria-label="Seleccionar Incoterm 2020"
-                  className="px-2.5 py-1 rounded-xl bg-[#F3F5F8] border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#1A4CE0] cursor-pointer"
                 >
                   <option value="">Sin Incoterm</option>
                   {RA2_INCOTERMS.map((inc) => {
@@ -684,27 +684,27 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                   })}
                 </select>
               ) : selectedIncoterm ? (
-                <span className="px-2 py-0.5 rounded-lg bg-[#EFF4FF] text-[#1A4CE0] text-xs font-bold">
+                <span className="font-mono text-xs font-bold text-[#1A4CE0]">
                   {selectedIncoterm}
                 </span>
               ) : null}
             </div>
 
             {incotermNotice && (
-              <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 flex items-start gap-2">
+              <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
                 <span>{incotermNotice}</span>
               </div>
             )}
 
             {!incotermAnalysis ? (
-              <div className="space-y-1 text-[11px] text-slate-500 leading-snug">
+              <div className="space-y-1 text-xs text-slate-500 leading-snug">
                 <p>
                   {resolvedEligibility.recommendedHint} Elige un Incoterm válido para marcar en el
                   mapa y en cada tramo dónde pasan riesgo y coste.
                 </p>
                 {resolvedEligibility.blockedItems.length > 0 && (
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[11px] text-slate-500">
                     <strong className="text-slate-700">Bloqueados en esta ruta:</strong>{' '}
                     {resolvedEligibility.blockedItems.map((b) => b.code).join(', ')}.{' '}
                     {resolvedEligibility.blockedItems[0].reason}
@@ -714,24 +714,24 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
             ) : (
               <div className="space-y-2">
                 {incotermAnalysis.compatibilityWarning && (
-                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2 text-[11px] text-amber-950">
+                  <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 flex items-start gap-2 text-xs text-amber-950">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
                     <span>{incotermAnalysis.compatibilityWarning}</span>
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                  <div className="px-2.5 py-2 rounded-xl bg-amber-50/70 border border-amber-200/80">
-                    <div className="text-[10px] font-bold text-amber-800 uppercase tracking-wide">
-                      ⚡ Traspaso de Riesgo
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <div className="px-3 py-2 rounded-lg bg-amber-50/70 border border-amber-200/80">
+                    <div className="text-[11px] font-semibold text-amber-800">
+                      Traspaso de riesgo
                     </div>
                     <div className="font-semibold text-slate-900 mt-0.5 leading-snug">
                       {incotermAnalysis.riskTransferNodeName}
                     </div>
                   </div>
-                  <div className="px-2.5 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
-                    <div className="text-[10px] font-bold text-emerald-800 uppercase tracking-wide">
-                      💶 Traspaso de Coste
+                  <div className="px-3 py-2 rounded-lg bg-emerald-50/70 border border-emerald-200/80">
+                    <div className="text-[11px] font-semibold text-emerald-800">
+                      Traspaso de coste
                     </div>
                     <div className="font-semibold text-slate-900 mt-0.5 leading-snug">
                       {incotermAnalysis.costTransferNodeName}
@@ -740,7 +740,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                 </div>
 
                 {incotermAnalysis.hasCostRiskSplit && (
-                  <p className="text-[11px] text-amber-900 bg-amber-50/60 border border-amber-200/70 rounded-xl px-2.5 py-1.5 leading-snug">
+                  <p className="text-xs text-amber-900 bg-amber-50/60 border border-amber-200/70 rounded-lg px-2.5 py-1.5 leading-snug">
                     <strong>Regla Grupo C ({incotermAnalysis.incoterm}):</strong> el riesgo pasa al
                     comprador en origen, mientras el vendedor sigue pagando el flete principal hasta
                     destino.
@@ -752,7 +752,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
 
           {/* Vertical Timeline of Legs + Expandable Google Turn-by-Turn */}
           <div className="space-y-2.5">
-            <h4 className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <h4 className="text-xs font-semibold text-slate-600">
               Desglose por tramos (pulsa un tramo para destacarlo en el mapa)
             </h4>
 
@@ -781,7 +781,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                           onHighlightLeg(leg.id);
                         }
                       }}
-                      className={`w-full text-left px-3 py-2 rounded-xl border text-[11px] flex items-start gap-2 transition-colors cursor-pointer ${
+                      className={`w-full text-left px-3 py-2 rounded-lg border text-xs flex items-start gap-2 transition-colors cursor-pointer ${
                         nodeBefore.riskTransfersHere && !nodeBefore.costTransfersHere
                           ? 'bg-amber-50 border-amber-200 text-amber-950 hover:border-amber-400'
                           : nodeBefore.costTransfersHere && !nodeBefore.riskTransfersHere
@@ -794,7 +794,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                         <div className="font-bold leading-snug">
                           {nodeBefore.point.name} · {nodeBefore.badgeLabel}
                         </div>
-                        <div className="text-[10px] opacity-85 leading-snug mt-0.5">
+                        <div className="text-[11px] opacity-85 leading-snug mt-0.5">
                           {nodeBefore.explanation}
                         </div>
                       </div>
@@ -802,9 +802,9 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                   )}
 
                   <div
-                    className={`rounded-2xl border transition-all ${
+                    className={`rounded-xl border transition-colors ${
                       isLegHighlighted
-                        ? 'border-[#1A4CE0] bg-[#F8FAFF] ring-2 ring-[#1A4CE0]/12'
+                        ? 'border-[#1A4CE0] bg-[#F8FAFF] ring-1 ring-[#1A4CE0]/20'
                         : 'border-slate-200 bg-white'
                     }`}
                   >
@@ -816,7 +816,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                       <div className="flex items-start gap-2.5">
                         <div className="flex flex-col items-center pt-0.5 shrink-0">
                           <span
-                            className="w-7 h-7 rounded-xl flex items-center justify-center text-white"
+                            className="w-7 h-7 rounded-lg flex items-center justify-center text-white"
                             style={{ backgroundColor: legColor }}
                           >
                             <LegIcon className="w-3.5 h-3.5" />
@@ -977,13 +977,13 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
           </div>
 
           {selectedRoute.disclaimer && (
-            <div className="rounded-2xl bg-[#F3F5F8] p-3 text-[11px] text-slate-600 leading-relaxed">
+            <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3 text-xs text-slate-600 leading-relaxed">
               {selectedRoute.disclaimer}
             </div>
           )}
 
           {selectedRoute.legs.some((l) => l.warnings && l.warnings.length > 0) && (
-            <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 flex items-start gap-2 text-[11px] text-amber-900">
+            <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 flex items-start gap-2 text-xs text-amber-900">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 {selectedRoute.legs
@@ -1001,10 +1001,10 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
   // Default View: Clean, Compact Multi-Alternative Route Selector (No details expanded until user clicks)
   return (
     <aside className="w-full h-full bg-white flex flex-col overflow-hidden">
-      {/* Header + Origin/Dest Summary + 3 Sort Tabs (No Prices) */}
-      <div className="p-4 border-b border-slate-100 space-y-3 shrink-0">
+      {/* Header + Origin/Dest Summary + 3 Sort Tabs */}
+      <div className="p-4 border-b border-slate-200/80 space-y-3 shrink-0">
         {origin && destination && (
-          <div className="bg-[#F3F5F8] rounded-2xl p-3 space-y-2">
+          <div className="bg-[#F8FAFC] border border-slate-200/80 rounded-xl p-3 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 space-y-1.5 flex-1">
                 <div className="flex items-center gap-2 text-xs">
@@ -1022,7 +1022,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                   <button
                     type="button"
                     onClick={onEditRoute}
-                    className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:text-[#1A4CE0] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:text-[#1A4CE0] cursor-pointer"
                   >
                     Editar
                   </button>
@@ -1032,7 +1032,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                     type="button"
                     onClick={onCloseDrawer}
                     title="Ocultar panel"
-                    className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-white rounded-xl transition-colors cursor-pointer"
+                    className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-white rounded-lg transition-colors cursor-pointer"
                   >
                     <PanelRightClose className="w-4 h-4" />
                   </button>
@@ -1267,30 +1267,30 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                   onHighlightLeg(null);
                 }
               }}
-              className={`w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
+              className={`w-full text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
                 isSelected
                   ? isMapHighlighted
-                    ? 'bg-[#EFF4FF] border-[#1A4CE0] ring-2 ring-[#1A4CE0]/30 shadow-sm'
-                    : 'bg-[#F8FAFF] border-[#1A4CE0] ring-2 ring-[#1A4CE0]/12 shadow-xs'
-                  : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+                    ? 'bg-[#EFF4FF] border-[#1A4CE0] ring-2 ring-[#1A4CE0]/25'
+                    : 'bg-[#F8FAFF] border-[#1A4CE0] ring-1 ring-[#1A4CE0]/20'
+                  : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
               <div className="flex items-start justify-between gap-2.5">
                 <div className="flex items-start gap-2.5 min-w-0">
                   <span
-                    className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white"
                     style={{ backgroundColor: color }}
                   >
                     <Icon className="w-4 h-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                       <span className="text-sm font-semibold text-slate-900 leading-snug">
                         {alt.label}
                       </span>
                       {alt.effectiveLoadType && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                          {formatLoadBadge(alt.effectiveLoadType)}
+                        <span className="font-mono text-[11px] font-semibold text-[#1A4CE0]">
+                          · {formatLoadBadge(alt.effectiveLoadType)}
                         </span>
                       )}
                     </div>
@@ -1483,7 +1483,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                           setSavedRouteId((curr) => (curr === alt.id ? null : curr));
                         }, 2500);
                       }}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                         savedRouteId === alt.id
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
                           : 'bg-white border-slate-200 hover:border-[#1A4CE0] text-slate-700 hover:text-[#1A4CE0]'
@@ -1500,7 +1500,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                         e.stopPropagation();
                         if (onOpenDossier) onOpenDossier(alt);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shadow-xs transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer"
                       title="Generar Booking Confirmation y Dossier de Expedición"
                     >
                       <span>Generar Dossier</span>
@@ -1513,7 +1513,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                       e.stopPropagation();
                       openDetailsForRoute(alt.id);
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1A4CE0] text-white hover:bg-[#153DB8] text-[11px] font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1A4CE0] text-white hover:bg-[#153DB8] text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <span>Detalles</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -1523,7 +1523,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
 
               {!isSelected && (highlights.length > 0) && (
                 <div className="mt-2.5 pt-2 border-t border-slate-100/80 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-[#1A4CE0]">
+                  <span className="text-xs font-semibold text-[#1A4CE0]">
                     {highlights.join(' · ')}
                   </span>
 
@@ -1533,9 +1533,9 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                       e.stopPropagation();
                       openDetailsForRoute(alt.id);
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer bg-[#EFF4FF] text-[#1A4CE0] hover:bg-[#E1EAFF]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer bg-[#EFF4FF] text-[#1A4CE0] hover:bg-[#E1EAFF]"
                   >
-                    <span>Ver más detalles de la ruta</span>
+                    <span>Ver detalles</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -1547,18 +1547,18 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
         {infeasibleList.map((alt) => (
           <div
             key={alt.id}
-            className="p-3 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] text-slate-500"
+            className="p-3 rounded-xl border border-slate-200/80 bg-[#F8FAFC] text-slate-500"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-700">{alt.label}</span>
-              <span className="text-[11px] text-slate-500">No viable</span>
+              <span className="text-xs text-slate-500">No viable</span>
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">{alt.infeasibleReason}</p>
+            <p className="text-xs text-slate-500 mt-1">{alt.infeasibleReason}</p>
           </div>
         ))}
 
         {sortedFeasible.length === 0 && infeasibleList.length === 0 && focusMode !== 'all' && (
-          <div className="p-4 rounded-2xl border border-slate-200 bg-[#F8FAFC] text-center space-y-2">
+          <div className="p-4 rounded-xl border border-slate-200 bg-[#F8FAFC] text-center space-y-2">
             <p className="text-xs text-slate-600">
               No hay rutas calculadas para el modo{' '}
               <strong className="text-slate-900">{MODE_META[focusMode].label}</strong> con los filtros activos.
@@ -1570,7 +1570,7 @@ export const RouteComparator: React.FC<RouteComparatorProps> = ({
                   onFocusModeChange('all');
                   setCapacityFilter('all');
                 }}
-                className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-[#1A4CE0] hover:bg-slate-50 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-[#1A4CE0] hover:bg-slate-50 cursor-pointer"
               >
                 Ver todos los modos ({allFeasibleCount})
               </button>

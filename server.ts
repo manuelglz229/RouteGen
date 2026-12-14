@@ -31,6 +31,7 @@ import type {
   VesselTeuBand,
 } from './src/types/logistics.ts';
 import {
+  AIRPORT_CARGO_KT_BENCHMARKS,
   inferConnectionTeuAndCargo,
   inferStructureTeuAndCargo,
   matchesDynamicStructureFilters,
@@ -4404,7 +4405,12 @@ app.post('/api/structures/discover', async (req: Request, res: Response) => {
             const nearAnchor = searchAnchor ? haversineKmServer(searchAnchor, x.airport) <= 280 : false;
             return matchesText || nearAnchor;
           })
-          .sort((a, b) => b.degree - a.degree);
+          .sort((a, b) => {
+            const cargoA = AIRPORT_CARGO_KT_BENCHMARKS[a.airport.iata] ?? a.degree * 6;
+            const cargoB = AIRPORT_CARGO_KT_BENCHMARKS[b.airport.iata] ?? b.degree * 6;
+            if (cargoA !== cargoB) return cargoB - cargoA;
+            return b.degree - a.degree;
+          });
 
         for (const { airport, degree } of matchingAirports) {
           const item = enrichServerStructureItem({
@@ -4457,12 +4463,18 @@ app.post('/api/structures/discover', async (req: Request, res: Response) => {
         }
       }
 
-      // Sort ports inside globalCatalogPool by benchmark TEU descending so mega-hubs lead
+      // Sort ports by benchmark TEU and logistics/rail hubs by tier so global mega-hubs lead page 1
+      const tierRank: Record<string, number> = { mega: 3, major: 2, regional: 1 };
       globalCatalogPool.sort((a, b) => {
         if (a.kind === 'port' && b.kind === 'port') {
           const tA = a.annualTeuMillions ?? (a.teuTier === 'major' ? 1.5 : 0);
           const tB = b.annualTeuMillions ?? (b.teuTier === 'major' ? 1.5 : 0);
           if (tA !== tB) return tB - tA;
+        }
+        if (a.kind === b.kind && (a.kind === 'logistics_terminal' || a.kind === 'rail_terminal')) {
+          const rA = tierRank[a.teuTier || 'regional'] ?? 0;
+          const rB = tierRank[b.teuTier || 'regional'] ?? 0;
+          if (rA !== rB) return rB - rA;
         }
         return 0;
       });
@@ -4606,30 +4618,55 @@ app.post('/api/structures/discover', async (req: Request, res: Response) => {
     if (kind === 'all' || kind === 'rail_terminal' || kind === 'logistics_terminal') {
       const builtInHubs = await getBuiltInRailAndLogisticsStructures();
       const qLower = cleanQuery.toLowerCase();
-      const matchingBuiltIn = builtInHubs.filter((h) => {
-        if (kind !== 'all' && h.kind !== kind) return false;
-        if (qLower) {
-          const matchesText = [
-            h.name,
-            h.code || '',
-            h.city || '',
-            h.country || '',
-            h.connectionsHint || '',
-          ]
-            .join(' ')
-            .toLowerCase()
-            .includes(qLower);
-          const nearAnchor = searchAnchor
-            ? haversineKmServer(searchAnchor, h.location) <= 320
-            : false;
-          return matchesText || nearAnchor;
-        }
-        return isWithinBounds(h.location, bounds);
-      });
+      const builtInTierRank: Record<string, number> = { mega: 3, major: 2, regional: 1 };
+      const matchingBuiltIn = builtInHubs
+        .filter((h) => {
+          if (kind !== 'all' && h.kind !== kind) return false;
+          if (qLower) {
+            const matchesText = [
+              h.name,
+              h.code || '',
+              h.city || '',
+              h.country || '',
+              h.connectionsHint || '',
+            ]
+              .join(' ')
+              .toLowerCase()
+              .includes(qLower);
+            const nearAnchor = searchAnchor
+              ? haversineKmServer(searchAnchor, h.location) <= 320
+              : false;
+            return matchesText || nearAnchor;
+          }
+          return isWithinBounds(h.location, bounds);
+        })
+        .sort(
+          (a, b) =>
+            (builtInTierRank[b.teuTier || 'regional'] ?? 0) -
+            (builtInTierRank[a.teuTier || 'regional'] ?? 0)
+        );
 
       const railSpacingKm =
-        maxSpan > 80 ? 320 : maxSpan > 30 ? 110 : maxSpan > 18 ? 35 : maxSpan > 11 ? 14 : 6;
-      const limitBuiltIn = kind === 'all' ? (maxSpan <= 20 ? 120 : 45) : 95;
+        kind === 'logistics_terminal'
+          ? maxSpan > 80
+            ? 140
+            : maxSpan > 30
+              ? 60
+              : maxSpan > 18
+                ? 20
+                : maxSpan > 11
+                  ? 8
+                  : 4
+          : maxSpan > 80
+            ? 320
+            : maxSpan > 30
+              ? 110
+              : maxSpan > 18
+                ? 35
+                : maxSpan > 11
+                  ? 14
+                  : 6;
+      const limitBuiltIn = kind === 'all' ? (maxSpan <= 20 ? 140 : 65) : 240;
       let addedBuiltIn = 0;
       for (const h of matchingBuiltIn) {
         if (addedBuiltIn >= limitBuiltIn) break;
@@ -4645,7 +4682,7 @@ app.post('/api/structures/discover', async (req: Request, res: Response) => {
     }
 
     res.json({
-      structures: items.slice(0, maxSpan <= 20 ? 280 : 150),
+      structures: items.slice(0, maxSpan <= 20 ? 320 : 240),
       viewportCenter,
     });
   } catch (err) {

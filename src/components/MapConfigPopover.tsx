@@ -42,10 +42,10 @@ export const MapConfigPopover: React.FC<MapConfigPopoverProps> = ({
         title={buttonTitle}
         aria-label={buttonTitle}
         aria-expanded={open}
-        className={`w-10 h-10 rounded-2xl border shadow-sm flex items-center justify-center transition-colors cursor-pointer ${
+        className={`w-9 h-9 rounded-xl border shadow-sm flex items-center justify-center transition-colors cursor-pointer ${
           open
             ? 'bg-[#1A4CE0] border-[#1A4CE0] text-white'
-            : 'bg-white border-slate-200/90 text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0]'
+            : 'bg-white border-slate-200 text-slate-700 hover:bg-[#F3F5F8] hover:text-[#1A4CE0]'
         }`}
       >
         <Layers className="w-4 h-4" />
@@ -55,12 +55,12 @@ export const MapConfigPopover: React.FC<MapConfigPopoverProps> = ({
         <div
           role="dialog"
           aria-label="Configuración del mapa"
-          className="absolute right-12 top-1/2 -translate-y-1/2 w-[272px] sm:w-[296px] bg-white/98 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl p-3.5 z-40 space-y-2.5"
+          className="absolute right-11 top-1/2 -translate-y-1/2 w-[272px] sm:w-[296px] bg-white border border-slate-200 rounded-xl shadow-lg p-3.5 z-40 space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
             <div>
-              <div className="text-xs font-bold text-slate-900">Apariencia del mapa</div>
-              <div className="text-[10px] text-slate-500">
+              <div className="text-xs font-semibold text-slate-900">Apariencia del mapa</div>
+              <div className="text-[11px] text-slate-500">
                 Elige contraste y capa cartográfica base
               </div>
             </div>
@@ -85,15 +85,15 @@ export const MapConfigPopover: React.FC<MapConfigPopoverProps> = ({
                     onSelectPreset(p.id);
                     setOpen(false);
                   }}
-                  className={`text-left p-2 rounded-xl border transition-all cursor-pointer flex flex-col gap-1.5 ${
+                  className={`text-left p-2 rounded-lg border transition-colors cursor-pointer flex flex-col gap-1.5 ${
                     active
-                      ? 'border-[#1A4CE0] bg-[#F5F8FF] ring-2 ring-[#1A4CE0]/15'
-                      : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+                      ? 'border-[#1A4CE0] bg-[#F5F8FF] ring-1 ring-[#1A4CE0]/20'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <div
-                      className="w-8 h-5 rounded-md border border-black/10 overflow-hidden relative shrink-0"
+                      className="w-8 h-5 rounded border border-black/10 overflow-hidden relative shrink-0"
                       style={{ backgroundColor: p.swatchLand }}
                     >
                       <span
@@ -112,7 +112,7 @@ export const MapConfigPopover: React.FC<MapConfigPopoverProps> = ({
                     <div className="text-[11px] font-semibold text-slate-900 leading-tight">
                       {p.label}
                     </div>
-                    <div className="text-[9.5px] text-slate-500 leading-tight mt-0.5 line-clamp-2">
+                    <div className="text-[10px] text-slate-500 leading-tight mt-0.5 line-clamp-2">
                       {p.description}
                     </div>
                   </div>
